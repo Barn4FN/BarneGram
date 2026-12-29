@@ -1,0 +1,22 @@
+[Desktop Entry]
+Name=BarneGram Desktop
+Comment=Desktop version of BarneGram - ToS breaking Telegram client
+TryExec=BarneGram
+Exec=env DESKTOPINTEGRATION=1 BarneGram -- %U
+Icon=com.barnegram.desktop
+Terminal=false
+StartupWMClass=BarneGram
+Type=Application
+Categories=Chat;Network;InstantMessaging;Qt;
+MimeType=x-scheme-handler/tg;x-scheme-handler/tonsite;x-scheme-handler/ton;
+Keywords=tg;chat;im;messaging;messenger;sms;telegram;tdesktop;
+Actions=quit;
+DBusActivatable=true
+SingleMainWindow=true
+X-GNOME-UsesNotifications=true
+X-GNOME-SingleWindow=true
+
+[Desktop Action quit]
+Exec=BarneGram -quit
+Name=Quit BarneGram
+Icon=application-exit

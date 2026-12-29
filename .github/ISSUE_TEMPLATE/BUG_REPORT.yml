@@ -1,0 +1,63 @@
+name: Bug report
+description: Report errors or unexpected behavior.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting issues of BarneGram Desktop!
+
+        To make it easier for us to help you please enter detailed information below.
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. 
+        2. 
+        3. 
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected behaviour
+      placeholder: Tell us what should happen
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Actual behaviour
+      placeholder: Tell us what happens instead
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Operating system
+      description: >
+        Your Windows version and build (for example, Windows 11 24H2, build 26100).
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Version of BarneGram Desktop
+      description: >
+        **Don't use 'latest'**, specify the actual version from Settings → BarneGram.
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Installation source
+      multiple: false
+      options:
+        - Installer from GitHub releases
+        - Built from source
+        - Other (unofficial) source
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Logs
+      description: >
+        If the app has a `log.txt` next to `BarneGram.exe` (in the folder you launched it from),
+        attach its contents here.
+      placeholder: Insert log.txt here (if necessary)
+      render: shell

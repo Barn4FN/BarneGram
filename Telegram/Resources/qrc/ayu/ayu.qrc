@@ -1,0 +1,9 @@
+<RCC>
+    <qresource prefix="/gui">
+        <file alias="art/ayu/alt/app.png">../../art/ayu/alt/app.png</file>
+        <file alias="art/ayu/alt/app_icon.ico">../../art/ayu/alt/app_icon.ico</file>
+        <file alias="art/ayu/default/app.png">../../art/ayu/default/app.png</file>
+        <file alias="art/ayu/default/app_icon.ico">../../art/ayu/default/app_icon.ico</file>
+        <file alias="icons/ayu/nocover.svg">../../icons/ayu/nocover.svg</file>
+    </qresource>
+</RCC>
