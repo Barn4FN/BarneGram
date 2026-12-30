@@ -9756,6 +9756,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 "ayu_AyuPreferences" = "BarneGram Preferences";
 "ayu_DocsText" = "Documentation";
+"ayu_SettingsWebView" = "Web view";
+"ayu_BetaBadge" = "BETA";
+"ayu_UnknownAccount" = "Unknown account";
 "ayu_CategoryGeneral" = "General";
 "ayu_CategoryAppearance" = "Appearance";
 "ayu_CategoryChats" = "Chats";
@@ -10156,7 +10159,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "ayu_PluginVersion" = "Version";
 "ayu_PluginNoDescription" = "No description provided.";
 "ayu_PluginNoAuthor" = "Unknown Author";
-"ayu_PluginsNotAvailable" = "Plugins are not supported by BarneGram Desktop yet.";
+"ayu_PluginsNotAvailable" = "BarneGram does not support plugins yet.";
 "ayu_SessionTerminated" = "Session **{item}** was terminated. You may still browse cached messages.";
 "ayu_InvalidConnectionLayerNote" = "You should re-login due to an error during the update.";
 "ayu_LocalPremiumNotice" = "You're using **local** Telegram Premium.\nIt **won't** give you any benefits.\n**Enjoy the star near your nickname!**";
@@ -10171,7 +10174,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "ayu_ConfirmationGIF" = "Do you want to send this GIF?";
 "ayu_ConfirmationVoice" = "Do you want to send this voice message?";
 "ayu_ConfirmationRound" = "Do you want to send this round video?";
-"ayu_IntroAbout" = "Welcome to the BarneGram Desktop.\nMake Telegram your own.";
+"ayu_IntroAbout" = "Welcome to BarneGram.\nMake Telegram your own.";
 "ayu_AboutText1" = "ToS breaking Telegram client based on {api_link}.";
 "ayu_UpdateBarneGram" = "Update BarneGram";
 "ayu_UtilityRestartRequired" = "The app will close in 5 seconds.";

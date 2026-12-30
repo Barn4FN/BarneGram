@@ -131,21 +131,7 @@ replaceInFile(scriptPath + '/../SourceFiles/core/version.h', [
   [ r'(AppBetaVersion\s+=\s+)[a-z]+', r'\g<1>' + ('true' if versionBeta else 'false') ],
 ])
 
-parts = [versionMajor, versionMinor, versionPatch, versionAlpha]
-withcomma = ','.join(parts)
-withdot = '.'.join(parts)
-rcReplaces = [
-  [ r'(FILEVERSION\s+)\d+,\d+,\d+,\d+', r'\g<1>' + withcomma ],
-  [ r'(PRODUCTVERSION\s+)\d+,\d+,\d+,\d+', r'\g<1>' + withcomma ],
-  [ r'("FileVersion",\s+)"\d+\.\d+\.\d+\.\d+"', r'\g<1>"' + withdot + '"' ],
-  [ r'("ProductVersion",\s+)"\d+\.\d+\.\d+\.\d+"', r'\g<1>"' + withdot + '"' ],
-]
-
-print('Patching Telegram.rc...')
-replaceInFile(scriptPath + '/../Resources/winrc/Telegram.rc', rcReplaces)
-
-print('Patching Updater.rc...')
-replaceInFile(scriptPath + '/../Resources/winrc/Updater.rc', rcReplaces)
+withdot = '.'.join([versionMajor, versionMinor, versionPatch, versionAlpha])
 
 print('Patching appxmanifest.xml...')
 replaceInFile(scriptPath + '/../Resources/uwp/AppX/AppxManifest.xml', [

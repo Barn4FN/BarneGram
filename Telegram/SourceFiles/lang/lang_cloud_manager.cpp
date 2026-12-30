@@ -303,6 +303,48 @@ void CloudManager::applyLangPackDifference(
 	}
 }
 
+void CloudManager::selectInitialLanguage() {
+	if (!_langpack.id().isEmpty()) {
+		return;
+	}
+	const auto locale = _langpack.systemLangCode().toLower().replace(
+		u'_', u'-');
+	const auto primary = locale.section(u'-', 0, 0);
+	if (primary.isEmpty() || primary == DefaultLanguageId()) {
+		return;
+	} else if (primary == u"ru"_q) {
+		_langpack.switchToId({
+			u"ru"_q, u"ru"_q, {}, u"Russian"_q, u"Русский"_q,
+		});
+		Local::writeLangPack();
+		return;
+	}
+
+	languageListChanged(
+	) | rpl::take(1) | rpl::on_next([=] {
+		if (!_langpack.id().isEmpty()
+			|| _switchingToLanguageRequest
+			|| !Core::App().canApplyLangPackWithoutRestart()) {
+			return;
+		}
+		auto fallback = Language();
+		for (const auto &language : _languages) {
+			const auto code = language.id.toLower();
+			if (code == locale) {
+				performSwitch(language);
+				return;
+			} else if (code == primary
+				|| (fallback.id.isEmpty() && code.startsWith(primary + u'-'))) {
+				fallback = language;
+			}
+		}
+		if (!fallback.id.isEmpty()) {
+			performSwitch(fallback);
+		}
+	}, _lifetime);
+	requestLanguageList();
+}
+
 void CloudManager::requestLanguageList() {
 	if (!_api) {
 		_languagesRequestId = -1;
@@ -679,7 +721,10 @@ void CloudManager::resendRequests() {
 	if (packRequestId(Pack::Base)) {
 		requestLangPackDifference(Pack::Base);
 	}
-	if (packRequestId(Pack::Current)) {
+	if (packRequestId(Pack::Current)
+		|| (!_langpack.isCustom()
+			&& LanguageIdOrDefault(_langpack.id()) != DefaultLanguageId()
+			&& !_langpack.version(Pack::Current))) {
 		requestLangPackDifference(Pack::Current);
 	}
 	if (_languagesRequestId) {

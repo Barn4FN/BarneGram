@@ -11,7 +11,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "main/main_account.h"
 #include "main/main_app_config.h"
-#include "barnegram/barnegram_lang.h"
 
 namespace Intro {
 namespace details {
@@ -23,10 +22,7 @@ StartWidget::StartWidget(
 : Step(parent, account, data, true) {
 	setMouseTracking(true);
 	setTitleText(rpl::single(u"BarneGram"_q));
-	setDescriptionText(BarneGram::Tr::Value(
-		"Добро пожаловать в BarneGram.\nФорк Telegram для Windows.",
-		"Welcome to the BarneGram app.\nTelegram Fork for Windows."
-	));
+	setDescriptionText(tr::ayu_IntroAbout());
 	show();
 }
 

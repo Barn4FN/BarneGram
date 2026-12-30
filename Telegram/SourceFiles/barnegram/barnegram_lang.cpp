@@ -5,6 +5,7 @@ a custom Telegram Desktop client fork.
 #include "barnegram/barnegram_lang.h"
 
 #include "core/application.h"
+#include "lang/lang_instance.h"
 
 #include <QtCore/QLocale>
 
@@ -19,11 +20,12 @@ bool IsRussian() {
 			|| language == QLocale::Ukrainian
 			|| language == QLocale::Belarusian;
 	}
-	const auto id = ::Lang::Id();
-	return id.startsWith(u"ru"_q, Qt::CaseInsensitive)
-		|| id.isEmpty()
-		|| id.startsWith(u"be"_q, Qt::CaseInsensitive)
-		|| id.startsWith(u"uk"_q, Qt::CaseInsensitive);
+	const auto matches = [](const QString &code) {
+		const auto id = code.toLower().section(u'-', 0, 0);
+		return id == u"ru"_q || id == u"be"_q || id == u"uk"_q;
+	};
+	const auto &pack = ::Lang::GetInstance();
+	return matches(pack.id()) || matches(pack.baseId());
 }
 
 QString Get(const QString &ru, const QString &en) {

@@ -46,9 +46,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_intro.h"
 #include "styles/style_layers.h"
 
-// BarneGram includes
-#include "boxes/about_box.h"
-
+#include <QtGui/QGuiApplication>
 
 namespace Intro {
 namespace {
@@ -178,7 +176,7 @@ Widget::Widget(
 		}, lifetime());
 	}
 
-	_footer->setText(u"BarneGram Desktop v%1"_q.arg(currentVersionText()));
+	_footer->setText(QGuiApplication::applicationDisplayName());
 }
 
 rpl::producer<> Widget::showSettingsRequested() const {
