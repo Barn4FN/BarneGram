@@ -116,7 +116,7 @@ struct Asset {
 	return button;
 }
 
-void AddCryptoDonate(
+[[maybe_unused]] void AddCryptoDonate(
 		not_null<Window::SessionController*> controller,
 		const QString &name,
 		const QString &address,
