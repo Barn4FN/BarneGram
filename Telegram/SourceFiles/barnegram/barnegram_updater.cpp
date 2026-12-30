@@ -3,6 +3,7 @@ This file is part of BarneGram,
 a custom Telegram Desktop client fork.
 */
 #include "barnegram/barnegram_updater.h"
+#include "barnegram_rust.h"
 
 #include "barnegram/barnegram_lang.h"
 #include "core/application.h"
@@ -48,37 +49,14 @@ namespace {
 	return QString::fromUtf8(utf8);
 }
 
-struct Version {
-	int parts[4] = { 0, 0, 0, 0 };
-};
-
-[[nodiscard]] Version ParseVersion(QString tag) {
-	tag = tag.trimmed();
-	if (tag.startsWith(u"v"_q, Qt::CaseInsensitive)) {
-		tag = tag.mid(1);
-	}
-	for (auto i = 0; i < tag.size(); ++i) {
-		const auto c = tag[i];
-		if (!c.isDigit() && c != u'.') {
-			tag.truncate(i);
-			break;
-		}
-	}
-	Version result;
-	const auto parts = tag.split(u'.');
-	for (auto i = 0; i < qMin(parts.size(), 4); ++i) {
-		result.parts[i] = parts[i].toInt();
+[[nodiscard]] QByteArray VersionBytes(const QString &tag) {
+	auto result = QByteArray();
+	result.reserve(tag.size());
+	for (const auto ch : tag.trimmed()) {
+		const auto latin = ch.toLatin1();
+		result.append(latin ? latin : (ch.isDigit() ? char(0) : '?'));
 	}
 	return result;
-}
-
-[[nodiscard]] bool IsNewer(const Version &latest, const Version &current) {
-	for (auto i = 0; i < 4; ++i) {
-		if (latest.parts[i] != current.parts[i]) {
-			return latest.parts[i] > current.parts[i];
-		}
-	}
-	return false;
 }
 
 struct ReleaseAsset {
@@ -110,17 +88,12 @@ struct ReleaseInfo {
 	for (const auto &value : assets) {
 		const auto object = value.toObject();
 		const auto name = object.value(u"name"_q).toString().toLower();
-		if (!name.endsWith(u".exe"_q) || !name.contains(u"setup"_q)) {
-			continue;
-		}
-		if (name.contains(u"arm"_q)
-			|| name.contains(u"x86"_q)
-			|| name.contains(u"ia32"_q)) {
+		const auto rank = Rust::bg_setup_rank(Rust::View(name.toUtf8()));
+		if (!rank) {
 			continue;
 		}
 		const auto parsed = ParseAsset(object);
-		if (!parsed.url.isEmpty()
-			&& (name.contains(u"x64"_q) || name.contains(u"win64"_q))) {
+		if (!parsed.url.isEmpty() && rank == 2) {
 			return parsed;
 		}
 		if (fallback.url.isEmpty()) {
@@ -293,10 +266,9 @@ public:
 			info.body = object.value(u"body"_q).toString();
 			info.asset = SelectAsset(object.value(u"assets"_q).toArray());
 
-			const auto current = ParseVersion(
-				QString::fromLatin1(BarneGramVersion));
-			const auto latest = ParseVersion(info.tag);
-			if (IsNewer(latest, current)) {
+			if (Rust::bg_update_available(
+					Rust::View(VersionBytes(info.tag)),
+					Rust::View(QByteArray(BarneGramVersion)))) {
 				if (controller) {
 					showUpdateBox(controller, info);
 				}

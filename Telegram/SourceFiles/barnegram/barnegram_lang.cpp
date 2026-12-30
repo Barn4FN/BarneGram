@@ -3,6 +3,7 @@ This file is part of BarneGram,
 a custom Telegram Desktop client fork.
 */
 #include "barnegram/barnegram_lang.h"
+#include "barnegram_rust.h"
 
 #include "core/application.h"
 #include "lang/lang_instance.h"
@@ -20,12 +21,10 @@ bool IsRussian() {
 			|| language == QLocale::Ukrainian
 			|| language == QLocale::Belarusian;
 	}
-	const auto matches = [](const QString &code) {
-		const auto id = code.toLower().section(u'-', 0, 0);
-		return id == u"ru"_q || id == u"be"_q || id == u"uk"_q;
-	};
 	const auto &pack = ::Lang::GetInstance();
-	return matches(pack.id()) || matches(pack.baseId());
+	return Rust::bg_russian_text(
+		Rust::View(pack.id().toLower().toUtf8()),
+		Rust::View(pack.baseId().toLower().toUtf8()));
 }
 
 QString Get(const QString &ru, const QString &en) {

@@ -1,4 +1,5 @@
 #include "barnegram/barnegram_recent_posts.h"
+#include "barnegram_rust.h"
 
 #include "barnegram/barnegram_lang.h"
 #include "barnegram/barnegram_settings.h"
@@ -153,12 +154,13 @@ void PruneEntries(std::vector<RecentPostEntry> &entries) {
 		- qint64(hours) * 3600;
 	entries.erase(
 		std::remove_if(entries.begin(), entries.end(), [&](const RecentPostEntry &e) {
-			return e.viewedAt < cutoff || e.channelPeerId == 0 || e.msgId <= 0;
+			return !Rust::bg_recent_post_kept(
+				e.channelPeerId, e.msgId, e.viewedAt, cutoff);
 		}),
 		entries.end());
 	std::stable_sort(entries.begin(), entries.end(), [](const RecentPostEntry &a, const RecentPostEntry &b) {
-		const auto ams = a.viewedAtMs ? a.viewedAtMs : (a.viewedAt * 1000);
-		const auto bms = b.viewedAtMs ? b.viewedAtMs : (b.viewedAt * 1000);
+		const auto ams = Rust::bg_recent_post_time(a.viewedAtMs, a.viewedAt);
+		const auto bms = Rust::bg_recent_post_time(b.viewedAtMs, b.viewedAt);
 		return ams > bms;
 	});
 	if (int(entries.size()) > kMaxStoredPosts) {
@@ -669,12 +671,12 @@ QRect RecentPostsSection::floatPlayerAvailableRect() {
 }
 
 int RecentPostsSection::desiredInfoPanelWidth(int totalWidth) const {
-	const auto saved = controller()->columns().thirdColumnWidth();
-	const auto base = (saved > 0) ? saved : st::columnMinimalWidthThird;
-	const auto maxAllowed = std::min(
+	return Rust::bg_info_width(
+		totalWidth,
+		controller()->columns().thirdColumnWidth(),
+		st::columnMinimalWidthThird,
 		st::columnMaximalWidthThird,
-		std::max(st::columnMinimalWidthThird, totalWidth - style::ConvertScale(360)));
-	return std::clamp(base, st::columnMinimalWidthThird, maxAllowed);
+		style::ConvertScale(360));
 }
 
 void RecentPostsSection::setupTopBar() {

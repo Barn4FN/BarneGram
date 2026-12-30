@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "lang/lang_cloud_manager.h"
+#include "barnegram_rust.h"
 
 #include "lang/lang_instance.h"
 #include "lang/lang_file_parser.h"
@@ -328,13 +329,15 @@ void CloudManager::selectInitialLanguage() {
 			return;
 		}
 		auto fallback = Language();
+		const auto localCode = locale.toUtf8();
 		for (const auto &language : _languages) {
-			const auto code = language.id.toLower();
-			if (code == locale) {
+			const auto priority = BarneGram::Rust::bg_language_priority(
+				BarneGram::Rust::View(localCode),
+				BarneGram::Rust::View(language.id.toLower().toUtf8()));
+			if (priority == 3) {
 				performSwitch(language);
 				return;
-			} else if (code == primary
-				|| (fallback.id.isEmpty() && code.startsWith(primary + u'-'))) {
+			} else if (priority == 2 || (priority == 1 && fallback.id.isEmpty())) {
 				fallback = language;
 			}
 		}
