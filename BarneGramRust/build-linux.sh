@@ -25,8 +25,11 @@ wait_for_build() {
     fi
 }
 python3 Telegram/build/check_barnegram.py
+# The portable Linux target pins TelegramWidgetHelper next to the executable.
+# A distribution build instead looks for a system-wide libexec installation.
 wait_for_build
 python3 Telegram/configure.py "${args[@]}" \
+    -DDESKTOP_APP_SPECIAL_TARGET:STRING=linux \
     "-DCMAKE_CONFIGURATION_TYPES=$config" \
     "-DCMAKE_C_FLAGS_DEBUG=-O0 -fpch-preprocess" \
     "-DCMAKE_CXX_FLAGS_DEBUG=-O0 -fpch-preprocess" \
@@ -36,8 +39,12 @@ python3 Telegram/configure.py "${args[@]}" \
     -DDESKTOP_APP_DISABLE_AUTOUPDATE=OFF \
     -DDESKTOP_APP_DISABLE_CRASH_REPORTS=OFF
 unset args TDESKTOP_API_ID TDESKTOP_API_HASH
-grep -qx 'DESKTOP_APP_ENABLE_LTO:BOOL=OFF' out/CMakeCache.txt
+for option in 'DESKTOP_APP_SPECIAL_TARGET:STRING=linux' 'DESKTOP_APP_ENABLE_LTO:BOOL=OFF'; do
+    grep -Fxq "$option" out/CMakeCache.txt ||
+        { echo "Missing portable build setting: $option" >&2; exit 1; }
+done
 wait_for_build
 cmake --build out --config "$config" --target Telegram --parallel "${BUILD_JOBS:-4}"
 test -x "out/$config/BarneGram"
+test -x "out/$config/Updater"
 test -x "out/$config/TelegramHelpers/TelegramWidgetHelper"
