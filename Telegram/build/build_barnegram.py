@@ -44,12 +44,16 @@ def build(args):
         raise ValueError("Install Inno Setup 6 and pass --iscc with the path to ISCC.exe.")
     if args.prepare:
         run("git", "submodule", "update", "--init", "--recursive")
+        # The client links Breakpad without its separate ATL-based dump_syms tool.
+        os.environ.setdefault("SKIP_DUMPSYMS", "1")
         run(sys.executable, HERE / "prepare/prepare.py", cwd=PROJECT.parent, build=True)
     if not (PROJECT / "cmake/run_cmake.py").is_file():
         raise ValueError("Missing submodules. Run with --prepare in a full Git checkout.")
     run(sys.executable, HERE.parent / "configure.py", "x64", *api,
         "-DDESKTOP_APP_ENABLE_LTO=OFF", cwd=HERE.parent, build=True)
     configs = ("Debug", "Release") if args.installer else ("Debug",)
+    if args.release_only:
+        configs = ("Release",)
     for config in configs:
         run("cmake", "--build", OUT, "--config", config, "--target", "Telegram", build=True)
         client = OUT / config / "BarneGram.exe"
@@ -65,9 +69,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prepare", action="store_true", help="initialize submodules and build dependencies")
     parser.add_argument("--installer", action="store_true", help="also build Release and package the x64 installer")
+    parser.add_argument("--release-only", action="store_true", help="build the installer when Debug runs in a separate CI job")
     parser.add_argument("--test-api", action="store_true", help="use built-in test API settings for local testing only")
     parser.add_argument("--iscc", default="ISCC.exe", help="path to the Inno Setup compiler")
     args = parser.parse_args()
+    if args.release_only and not args.installer:
+        parser.error("--release-only requires --installer")
     try:
         build(args)
     except subprocess.CalledProcessError as error:

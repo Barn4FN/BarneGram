@@ -20,6 +20,9 @@
   <a href="https://github.com/Barn4FN/BarneGram/releases"><b>Download</b></a> ·
   <a href="https://t.me/BarneGram">Telegram channel</a> ·
   <a href="https://t.me/BarneBR">Author</a> ·
+  <a href="https://github.com/Barn4FN/BarneGram/actions/workflows/barnegram-windows.yml">Windows builds</a> ·
+  <a href="BarneGramRust/README.md">Rust modules</a> ·
+  <a href="docs/releases/v1.1.0.md">Changes in v1.1.0</a> ·
   <a href="docs/building-win.md">Build guide</a> ·
   <a href="https://github.com/Barn4FN/BarneGram/releases">What's new</a> ·
   <a href="https://github.com/Barn4FN/BarneGram/issues">Report an issue</a>
@@ -62,9 +65,9 @@ BarneGram keeps itself up to date through GitHub Releases. It silently checks th
 
 ## Building from source
 
-BarneGram is built from the same source tree as Telegram Desktop with the BarneGram changes included. The complete Windows x64 guide is available in [docs/building-win.md](docs/building-win.md).
+The desktop client links [six Rust modules](BarneGramRust/README.md) directly into BarneGram.exe. Telegram Desktop and AyuGram provide the existing Qt interface. See the [Windows x64 build guide](docs/building-win.md).
 
-You will need Windows 10/11 x64, Visual Studio with MSVC v143 and Windows 11 SDK, Qt 6.12.1, Python 3.10+, Git, CMake/Ninja and Inno Setup 7 for the installer.
+You will need Windows 10/11 x64, Visual Studio with MSVC v143 and Windows 11 SDK, Qt 6.12.1, Python 3.10+, Git, Rust 1.85+, CMake/Ninja and Inno Setup 6 for the installer.
 
 ```powershell
 git clone --recursive https://github.com/Barn4FN/BarneGram.git

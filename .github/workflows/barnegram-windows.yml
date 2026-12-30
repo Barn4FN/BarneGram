@@ -10,6 +10,11 @@ on:
         options: [test, release]
         default: test
         required: true
+      publish_tag:
+        description: Optional tag of a prepared draft release for this commit
+        type: string
+        default: ''
+        required: false
 
 permissions:
   contents: read
@@ -72,7 +77,17 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $paths = @('prepare/prepare.py','prepare/msvc.py','prepare/breakpad/CMakeLists.txt','qt_version.py','libraries_prune.sh')
           $parts = $paths | ForEach-Object { (Get-FileHash "build/tdesktop/Telegram/build/$_").Hash.Substring(0, 20) }
-          "name=bg-win64-14.44-sdk26100-full-2-$($angle.Hash.Substring(0,20))-$($parts -join '-')" >> $env:GITHUB_OUTPUT
+          "name=bg-win64-14.44-sdk26100-full-3-$($angle.Hash.Substring(0,20))-$($parts -join '-')" >> $env:GITHUB_OUTPUT
+
+      - name: Test the Rust modules and their MSVC interface
+        shell: cmd
+        run: |
+          call "%VC_INIT%" 10.0.26100.0 -vcvars_ver=14.44 || exit /b 1
+          cd /d C:\BG\tdesktop
+          cargo test --manifest-path BarneGramRust\Cargo.toml --offline --locked || exit /b 1
+          cmake -S BarneGramRust\tests -B C:\BG\parity -A x64 -T v143 || exit /b 1
+          cmake --build C:\BG\parity --config Debug || exit /b 1
+          ctest --test-dir C:\BG\parity -C Debug --output-on-failure || exit /b 1
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: deps
@@ -108,6 +123,9 @@ jobs:
       - name: Build Qt and native dependencies for Debug and Release
         if: steps.deps.outputs.cache-hit != 'true'
         shell: cmd
+        env:
+          # Only Breakpad's optional symbol exporter needs ATL on this runner.
+          SKIP_DUMPSYMS: '1'
         run: |
           call "%VC_INIT%" 10.0.26100.0 -vcvars_ver=14.44 || exit /b 1
           if not "%VCToolsVersion:~0,5%"=="14.44" exit /b 1
@@ -135,6 +153,10 @@ jobs:
     needs: libraries
     runs-on: windows-2025
     timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [Debug, Release]
     steps:
       - *prepare
       - *free_space
@@ -154,6 +176,7 @@ jobs:
             build/ThirdParty
 
       - name: Install Inno Setup 6
+        if: matrix.config == 'Release'
         run: |
           $setup = Join-Path $env:RUNNER_TEMP 'inno.exe'
           Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $setup
@@ -163,12 +186,13 @@ jobs:
           $p = Start-Process $setup -Wait -PassThru -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR=C:\BG\Inno'
           if ($p.ExitCode -ne 0) { throw "Inno Setup installation failed with $($p.ExitCode)." }
 
-      - name: Build and package the x64 client
+      - name: Build the x64 client
         shell: cmd
         env:
-          TDESKTOP_API_ID: ${{ inputs.build == 'release' && secrets.TDESKTOP_API_ID || '' }}
-          TDESKTOP_API_HASH: ${{ inputs.build == 'release' && secrets.TDESKTOP_API_HASH || '' }}
-          BUILD_KIND: ${{ inputs.build }}
+          TDESKTOP_API_ID: ${{ matrix.config == 'Release' && inputs.build == 'release' && secrets.TDESKTOP_API_ID || '' }}
+          TDESKTOP_API_HASH: ${{ matrix.config == 'Release' && inputs.build == 'release' && secrets.TDESKTOP_API_HASH || '' }}
+          BUILD_KIND: ${{ matrix.config == 'Release' && inputs.build || 'test' }}
+          CONFIG: ${{ matrix.config }}
         run: |
           call "%VC_INIT%" 10.0.26100.0 -vcvars_ver=14.44 || exit /b 1
           if not "%VCToolsVersion:~0,5%"=="14.44" exit /b 1
@@ -176,9 +200,15 @@ jobs:
           set "API_SWITCH="
           if "%BUILD_KIND%"=="test" set "API_SWITCH=--test-api"
           cd /d C:\BG\tdesktop
-          python Telegram\build\build_barnegram.py --installer --iscc C:\BG\Inno\ISCC.exe %API_SWITCH%
+          if "%CONFIG%"=="Debug" (
+            python Telegram\build\build_barnegram.py --test-api
+          ) else (
+            python Telegram\build\build_barnegram.py --installer --release-only --iscc C:\BG\Inno\ISCC.exe %API_SWITCH%
+          )
+          if errorlevel 1 exit /b 1
 
       - name: Check install, repeat install and uninstall
+        if: matrix.config == 'Release'
         env:
           BARNEGRAM_RUNNER: ${{ runner.environment }}
         run: |
@@ -193,9 +223,30 @@ jobs:
           git -C C:\BG\tdesktop rev-parse HEAD | Set-Content dist/COMMIT -Encoding ascii
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.config == 'Release'
         with:
           name: BarneGram-x64-${{ inputs.build }}
           path: dist/
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+
+  publish:
+    needs: client
+    if: github.repository == 'Barn4FN/BarneGram' && github.ref == 'refs/heads/main' && inputs.build == 'release' && inputs.publish_tag != ''
+    runs-on: windows-2025
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: Telegram/build/publish_barnegram.py
+          sparse-checkout-cone-mode: false
+      - name: Verify the artifact and publish the prepared draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.publish_tag }}
+        run: python Telegram/build/publish_barnegram.py

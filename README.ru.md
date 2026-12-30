@@ -20,6 +20,9 @@
   <a href="https://github.com/Barn4FN/BarneGram/releases"><b>Скачать</b></a> ·
   <a href="https://t.me/BarneGram">Telegram-канал</a> ·
   <a href="https://t.me/BarneBR">Автор</a> ·
+  <a href="https://github.com/Barn4FN/BarneGram/actions/workflows/barnegram-windows.yml">Сборки Windows</a> ·
+  <a href="BarneGramRust/README.md">Модули Rust</a> ·
+  <a href="docs/releases/v1.1.0.md">Изменения в v1.1.0</a> ·
   <a href="docs/building-win.md">Сборка из исходников</a> ·
   <a href="https://github.com/Barn4FN/BarneGram/releases">Что нового</a> ·
   <a href="https://github.com/Barn4FN/BarneGram/issues">Сообщить о проблеме</a>
@@ -62,9 +65,9 @@ BarneGram обновляется через GitHub Releases. Через неск
 
 ## Сборка из исходников
 
-BarneGram собирается из того же дерева исходников, что и Telegram Desktop, с включёнными изменениями BarneGram. Полное руководство по сборке для Windows x64 — в [docs/building-win.md](docs/building-win.md).
+В BarneGram.exe встроены [шесть модулей Rust](BarneGramRust/README.md). Клиент сохраняет привычный интерфейс Telegram Desktop и настройки AyuGram на Qt. Подробности в [руководстве по сборке для Windows x64](docs/building-win.md).
 
-Понадобятся Windows 10/11 x64, Visual Studio с MSVC v143 и Windows 11 SDK, Qt 6.12.1, Python 3.10+, Git, CMake/Ninja и Inno Setup 7 для установщика.
+Понадобятся Windows 10/11 x64, Visual Studio с MSVC v143 и Windows 11 SDK, Qt 6.12.1, Python 3.10+, Git, Rust 1.85+, CMake/Ninja и Inno Setup 6 для установщика.
 
 ```powershell
 git clone --recursive https://github.com/Barn4FN/BarneGram.git

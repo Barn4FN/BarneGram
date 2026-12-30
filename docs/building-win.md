@@ -15,7 +15,7 @@ Make sure you have these components installed with Visual Studio:
 
 - MSVC v143 - VS 2022 C++ x64/x86 build tools (v14.44-17.14)
 - C++ MFC v14.44 (x86 & x64)
-- C++ ATL v14.44 (x86 & x64)
+- C++ ATL v14.44 (x86 & x64) for the optional Breakpad symbol exporter. Skip that exporter with `set SKIP_DUMPSYMS=1` when building the client without ATL.
 - Windows 11 SDK (10.0.26100.0)
 
 Choose an empty folder for the future build, for example **D:\\TBuild**. It will be named ***BuildPath*** in the rest of this document. Create two folders there, ***BuildPath*\\ThirdParty** and ***BuildPath*\\Libraries**.
@@ -57,13 +57,15 @@ In the initialized terminal, go to ***BuildPath*** and run
 
 ## Build the project
 
-Go to ***BuildPath*\\tdesktop\\Telegram** and run
+Set `TDESKTOP_API_ID` and `TDESKTOP_API_HASH` in your environment using
+your [application credentials](api_credentials.md). Go to
+`BuildPath\tdesktop\Telegram` and run
 
-    configure.bat x64 -D TDESKTOP_API_ID=2040 -D TDESKTOP_API_HASH=b18441a1ff607e10a989891a5462e627
+    configure.bat x64 -D TDESKTOP_API_ID=%TDESKTOP_API_ID% -D TDESKTOP_API_HASH=%TDESKTOP_API_HASH%
 
 For `winarm` (ARM64):
 
-    configure.bat arm -T version=%VCToolsVersion% -D TDESKTOP_API_ID=2040 -D TDESKTOP_API_HASH=b18441a1ff607e10a989891a5462e627
+    configure.bat arm -T version=%VCToolsVersion% -D TDESKTOP_API_ID=%TDESKTOP_API_ID% -D TDESKTOP_API_HASH=%TDESKTOP_API_HASH%
 
 * Open ***BuildPath*\\tdesktop\\out\\Telegram.slnx** in Visual Studio 2026
 * Select Telegram project and press Build > Build Telegram (Debug and Release configurations)
@@ -132,8 +134,7 @@ with the new version and the profile is preserved.
 
 ## Build from Linux using GitHub Actions
 
-After this workflow reaches main, open Actions, select **Build BarneGram
-for Windows** and choose **Run workflow** on main. The job runs on a
+Open [Windows builds](https://github.com/Barn4FN/BarneGram/actions/workflows/barnegram-windows.yml) and choose **Run workflow** on `main`. The job runs on a
 GitHub-hosted Windows machine. No local Windows session is needed.
 
 - **test** uses the built-in test API settings. Keep this installer for
@@ -143,7 +144,8 @@ GitHub-hosted Windows machine. No local Windows session is needed.
   and store its credentials in GitHub Settings → Secrets and variables →
   Actions. Do not put keys in a workflow input, commit, or issue.
 
-The workflow caches dependencies, builds Debug and Release, packages the
+The workflow tests the Rust modules and the MSVC interface, caches
+dependencies, builds Debug and Release in parallel, packages the
 installer, and checks installation, a second install and removal on the
 temporary Windows runner. The resulting BarneGram-x64-test or
 BarneGram-x64-release artifact contains the installer, its SHA256SUMS file
@@ -154,6 +156,9 @@ command from the extracted directory on Linux.
 sha256sum --check SHA256SUMS
 ~~~
 
-Compare COMMIT to the intended release commit before publishing. The
-workflow has read-only repository permissions and never publishes a test
-build or changes tags. A first build can take several hours.
+Leave `publish_tag` empty to build only. To publish a release, the person
+running the workflow must first create a tag on the selected commit and
+a matching draft release. Select `release` and enter that tag in `publish_tag`.
+Only the final publishing job can write releases. It requires both client
+builds to pass, verifies the commit and uploaded file digests, and publishes
+the draft. It never replaces existing assets or moves a tag.
