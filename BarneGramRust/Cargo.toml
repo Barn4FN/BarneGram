@@ -1,30 +1,12 @@
 [package]
-name = "barnegram"
+name = "barnegram-desktop-core"
 version = "1.1.0"
-edition = "2024"
+edition = "2021"
+rust-version = "1.85"
 publish = false
 license = "GPL-3.0-or-later"
-description = "Experimental BarneGram desktop client in Rust"
+description = "Native Rust modules for the BarneGram Desktop Qt client"
 
-[dependencies]
-dirs = "6"
-grammers-client = { version = "0.12", default-features = false }
-iced = { version = "0.14", default-features = false, features = ["advanced-shaping", "crisp", "image-without-codecs", "svg", "tiny-skia", "tokio", "wayland", "x11"] }
-image = { version = "0.25", default-features = false, features = ["png"] }
-jiff = "0.2"
-sys-locale = "0.3"
-tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
-unicode-segmentation = "1"
-zeroize = "1"
-
-[target.'cfg(target_os = "linux")'.dependencies]
-keyring = { version = "3", features = ["async-secret-service", "crypto-rust", "tokio"] }
-
-[target.'cfg(windows)'.dependencies]
-keyring = { version = "3", features = ["windows-native"] }
-windows-sys = { version = "0.61", features = ["Win32_System_Registry"] }
-
-[dev-dependencies]
-iced_core = "0.14"
-iced_runtime = "0.14"
-iced_tiny_skia = "0.14"
+[lib]
+path = "src/lib.rs"
+doctest = false

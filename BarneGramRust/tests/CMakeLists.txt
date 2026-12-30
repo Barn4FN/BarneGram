@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.25)
+project(BarneGramParity LANGUAGES CXX)
+add_executable(barnegram_parity parity.cpp)
+target_compile_features(barnegram_parity PRIVATE cxx_std_20)
+include(../desktop.cmake)
+barnegram_add_rust(barnegram_parity)
+enable_testing()
+add_test(NAME desktop_parity COMMAND barnegram_parity)

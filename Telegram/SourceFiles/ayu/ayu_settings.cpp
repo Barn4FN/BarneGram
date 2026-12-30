@@ -5,6 +5,7 @@
 //
 // Copyright @Radolyn, 2026
 #include "ayu/ayu_settings.h"
+#include "barnegram_rust.h"
 
 #include "ayu/features/filters/filters_cache_controller.h"
 #include "ayu/features/streamer_mode/streamer_mode.h"
@@ -96,11 +97,13 @@ GhostModeAccountSettings::GhostModeAccountSettings() {
 			bool uploadLocked,
 			bool offline,
 			bool offlineLocked) {
-		_ghostModeActive = (readMsgLocked || !readMsg)
-			&& (readStoriesLocked || !readStories)
-			&& (onlineLocked || !online)
-			&& (uploadLocked || !upload)
-			&& (offlineLocked || offline);
+		_ghostModeActive = BarneGram::Rust::bg_ghost_active({
+			readMsg, readMsgLocked,
+			readStories, readStoriesLocked,
+			online, onlineLocked,
+			upload, uploadLocked,
+			offline, offlineLocked,
+		});
 	}, lifetime);
 }
 

@@ -1,4 +1,5 @@
 #include "barnegram/barnegram_chat_grid.h"
+#include "barnegram_rust.h"
 
 #include "barnegram/barnegram_lang.h"
 #include "barnegram/barnegram_secret_folders.h"
@@ -205,11 +206,9 @@ void RecordQuickSearchClick(quint64 accountUserId, quint64 peerId) {
 		return;
 	}
 	auto &list = EnsureQuickSearchHistory(accountUserId);
-	list.erase(std::remove(list.begin(), list.end(), peerId), list.end());
-	list.insert(list.begin(), peerId);
-	if (int(list.size()) > kMaxQuickSearchHistory) {
-		list.resize(kMaxQuickSearchHistory);
-	}
+	list.push_back(0);
+	list.resize(Rust::bg_grid_peers(
+		list.data(), list.size(), kMaxQuickSearchHistory, peerId));
 	PersistQuickSearchHistory(accountUserId, list);
 }
 
@@ -866,7 +865,7 @@ void SetColumns(int columns) {
 int EffectiveColumns() {
 	EnsureLoaded();
 	const auto &st = State();
-	return std::clamp(std::max(st.columns, st.tempMinColumns), kMinColumns, kMaxColumns);
+	return Rust::bg_grid_columns(st.columns, st.tempMinColumns, kMinColumns, kMaxColumns);
 }
 
 void SetTemporaryMinColumns(int minColumns) {
@@ -1012,18 +1011,12 @@ std::vector<quint64> FavoritePeers(quint64 accountUserId) {
 
 void SetFavoritePeers(quint64 accountUserId, const std::vector<quint64> &peers) {
 	EnsureLoaded();
-	std::vector<quint64> cleaned;
-	QSet<quint64> seen;
+	auto cleaned = peers;
+	cleaned.resize(Rust::bg_grid_peers(
+		cleaned.data(), cleaned.size(), kMaxFavorites, 0));
 	QStringList serialized;
-	for (const auto id : peers) {
-		if (id > 0 && !seen.contains(id)) {
-			seen.insert(id);
-			cleaned.push_back(id);
-			serialized.push_back(QString::number(id));
-			if (int(cleaned.size()) >= kMaxFavorites) {
-				break;
-			}
-		}
+	for (const auto id : cleaned) {
+		serialized.push_back(QString::number(id));
 	}
 	auto &st = State();
 	st.favorites[accountUserId] = std::move(cleaned);
@@ -1086,10 +1079,8 @@ int DesiredColumnWidth() {
 }
 
 int ColumnsForWidth(int width) {
-	const auto cell = std::max(1, CellSize());
-	const auto raw = int(std::round(
-		float64(width - style::ConvertScale(12)) / float64(cell)));
-	return std::clamp(raw, kMinColumns, kMaxColumns);
+	return Rust::bg_grid_fit(
+		width, style::ConvertScale(12), CellSize(), kMinColumns, kMaxColumns);
 }
 
 void ShowChatGridConfigBox(not_null<Window::SessionController*> controller) {

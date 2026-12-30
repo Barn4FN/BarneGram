@@ -6,6 +6,8 @@
 
 add_executable(Telegram WIN32 MACOSX_BUNDLE)
 init_non_host_target(Telegram)
+include("${CMAKE_CURRENT_SOURCE_DIR}/../BarneGramRust/desktop.cmake")
+barnegram_add_rust(Telegram)
 
 add_subdirectory(lib_rpl)
 add_subdirectory(lib_crl)

@@ -6,6 +6,7 @@
 // Copyright @Radolyn, 2026
 
 #include "ayu/features/filters/filters_controller.h"
+#include "barnegram_rust.h"
 
 #include "ayu/features/filters/filters_cache_controller.h"
 #include "ayu/features/filters/filters_utils.h"
@@ -96,45 +97,27 @@ bool isEnabled(not_null<PeerData*> peer) {
 bool isBlocked(const not_null<HistoryItem*> item) {
 	const auto &settings = AyuSettings::getInstance();
 
-	auto shadowBanMatched = false;
-	const auto blocked = [&]() -> bool
-	{
-		const auto isShadowBanned = [&](PeerData *peer) {
-			return peer
-				&& (peer->isUser() || peer->isBroadcast())
-				&& settings.isShadowBanned(getDialogIdFromPeer(peer));
-		};
-
-		if (isShadowBanned(item->from())
-			&& item->from()->id != item->history()->peer->id) {
-			shadowBanMatched = true;
-			return true;
-		}
-
-		if (const auto user = item->from()->asUser()) {
-			if (user->isBlocked()) {
-				// don't hide messages if it's a dialog with blocked user
-				return user->id != item->history()->peer->id;
-			}
-		}
-
-		if (const auto forwarded = item->Get<HistoryMessageForwarded>()) {
-			if (const auto originalSender = forwarded->originalSender) {
-				const auto originalShadowBanned = isShadowBanned(originalSender);
-				const auto originalUser = originalSender->asUser();
-				if (originalShadowBanned
-					|| (originalUser && originalUser->isBlocked())) {
-					shadowBanMatched = originalShadowBanned;
-					return true;
-				}
-			}
-		}
-		return false;
-	}();
-
-	return settings.filtersEnabled()
-		&& (shadowBanMatched || settings.hideFromBlocked())
-		&& blocked;
+	const auto hidden = [&](PeerData *peer) {
+		return peer
+			&& (peer->isUser() || peer->isBroadcast())
+			&& settings.isShadowBanned(getDialogIdFromPeer(peer));
+	};
+	const auto blocked = [](PeerData *peer) {
+		const auto user = peer ? peer->asUser() : nullptr;
+		return user && user->isBlocked();
+	};
+	const auto sender = item->from();
+	const auto forwarded = item->Get<HistoryMessageForwarded>();
+	const auto original = forwarded ? forwarded->originalSender : nullptr;
+	return BarneGram::Rust::bg_filter_sender({
+		settings.filtersEnabled(),
+		settings.hideFromBlocked(),
+		sender->id == item->history()->peer->id,
+		hidden(sender),
+		blocked(sender),
+		hidden(original),
+		blocked(original),
+	});
 }
 
 bool isBlocked(const not_null<PeerData*> peer) {
