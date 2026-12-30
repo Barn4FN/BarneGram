@@ -1,9 +1,15 @@
-name: Build BarneGram for Windows
-run-name: Windows x64 (${{ inputs.build }})
+name: Build BarneGram Desktop
+run-name: Desktop ${{ inputs.platform }} x64 (${{ inputs.build }})
 
 on:
   workflow_dispatch:
     inputs:
+      platform:
+        description: Desktop build for this architecture
+        type: choice
+        options: [linux, windows]
+        default: linux
+        required: true
       build:
         description: Test uses Telegram test credentials. Release requires application secrets.
         type: choice
@@ -15,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: barnegram-windows-x64
+  group: barnegram-${{ inputs.platform }}-x64
   cancel-in-progress: false
 
 defaults:
@@ -27,7 +33,7 @@ env:
 
 jobs:
   libraries:
-    if: github.repository == 'Barn4FN/BarneGram' && github.ref == 'refs/heads/main'
+    if: github.repository == 'Barn4FN/BarneGram' && github.ref == 'refs/heads/rust/barnegram' && inputs.platform == 'windows'
     runs-on: windows-2025
     timeout-minutes: 355
     outputs:
@@ -195,6 +201,135 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: BarneGram-x64-${{ inputs.build }}
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  linux-environment:
+    if: github.repository == 'Barn4FN/BarneGram' && github.ref == 'refs/heads/rust/barnegram' && inputs.platform == 'linux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      key: ${{ steps.image.outputs.key }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Check C++ and Rust behavior before building Qt
+        run: |
+          python3 Telegram/build/check_barnegram.py -v
+          cargo test --manifest-path BarneGramRust/Cargo.toml --offline --locked
+          cmake -S BarneGramRust/tests -B "$RUNNER_TEMP/parity" -DCMAKE_BUILD_TYPE=Debug
+          cmake --build "$RUNNER_TEMP/parity"
+          ctest --test-dir "$RUNNER_TEMP/parity" --output-on-failure
+
+      - name: Resolve Linux library image
+        id: image
+        run: echo "key=bg-linux-x64-v1-${{ hashFiles('Telegram/build/docker/centos_env/Dockerfile', 'Telegram/build/docker/centos_env/gen_dockerfile.py') }}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: lookup
+        with:
+          key: ${{ steps.image.outputs.key }}
+          path: .linux-env/image.tar.zst
+          lookup-only: true
+
+      - &linux_space
+        name: Make space on the disposable Linux runner
+        if: runner.environment == 'github-hosted'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/powershell
+          df -h .
+
+      - name: Prepare the official desktop build environment
+        if: steps.lookup.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get -qq update
+          sudo apt-get -qy install --no-install-recommends python3-jinja2 zstd
+          envdir=Telegram/build/docker/centos_env
+          DEBUG= LTO= JOBS=4 /usr/bin/python3 "$envdir/gen_dockerfile.py" > "$RUNNER_TEMP/Dockerfile"
+          printf '[worker.oci]\n  max-parallelism = 2\n' > "$RUNNER_TEMP/buildkit.toml"
+          docker buildx create --use --driver docker-container --buildkitd-config "$RUNNER_TEMP/buildkit.toml"
+          docker buildx build --load --progress=plain -t barnegram:linux-build -f "$RUNNER_TEMP/Dockerfile" "$envdir" ||
+            docker buildx build --load --progress=plain -t barnegram:linux-build -f "$RUNNER_TEMP/Dockerfile" "$envdir"
+          docker run --rm barnegram:linux-build rustc --version
+          mkdir -p .linux-env
+          docker save barnegram:linux-build | zstd -T0 -3 -o .linux-env/image.tar.zst
+          du -h .linux-env/image.tar.zst
+
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: steps.lookup.outputs.cache-hit != 'true'
+        with:
+          key: ${{ steps.image.outputs.key }}
+          path: .linux-env/image.tar.zst
+
+  linux-client:
+    needs: linux-environment
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [Debug, Release]
+    steps:
+      - *linux_space
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: ${{ needs.linux-environment.outputs.key }}
+          path: .linux-env/image.tar.zst
+          fail-on-cache-miss: true
+
+      - name: Load Qt and native tools
+        run: |
+          set -euo pipefail
+          zstd -dc .linux-env/image.tar.zst | docker load
+          rm .linux-env/image.tar.zst
+          docker run --rm barnegram:linux-build cmake --version
+          sudo apt-get -qq update
+          sudo apt-get -qy install --no-install-recommends xvfb xauth x11-utils libegl1 libgl1 libxkbcommon-x11-0 dbus-x11
+          df -h .
+
+      - name: Compile the full desktop client with Rust
+        env:
+          CONFIG: ${{ matrix.config }}
+          BUILD_KIND: ${{ matrix.config == 'Release' && inputs.build || 'test' }}
+          TDESKTOP_API_ID: ${{ matrix.config == 'Release' && inputs.build == 'release' && secrets.TDESKTOP_API_ID || '' }}
+          TDESKTOP_API_HASH: ${{ matrix.config == 'Release' && inputs.build == 'release' && secrets.TDESKTOP_API_HASH || '' }}
+        run: |
+          docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/usr/src/tdesktop" \
+            -e CONFIG -e BUILD_KIND -e TDESKTOP_API_ID -e TDESKTOP_API_HASH \
+            barnegram:linux-build bash BarneGramRust/build-linux.sh
+
+      - name: Verify the Qt window in a fresh virtual desktop
+        env:
+          CONFIG: ${{ matrix.config }}
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          xvfb-run -a -s '-screen 0 1280x900x24' dbus-run-session -- \
+            bash BarneGramRust/tests/launch-linux.sh "out/$CONFIG/BarneGram"
+
+      - name: Package Linux x86-64
+        if: matrix.config == 'Release'
+        run: bash BarneGramRust/package-linux.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: matrix.config == 'Release'
+        with:
+          name: BarneGram-linux-x64-${{ inputs.build }}
           path: dist/
           if-no-files-found: error
           compression-level: 0
