@@ -1,0 +1,173 @@
+name: Build BarneGram for Windows
+run-name: Windows x64 (${{ inputs.build }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Test uses Telegram test credentials. Release requires application secrets.
+        type: choice
+        options: [test, release]
+        default: test
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: barnegram-windows-x64
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: pwsh
+
+env:
+  CARGO_INCREMENTAL: '0'
+  VC_INIT: C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat
+
+jobs:
+  libraries:
+    if: github.repository == 'Barn4FN/BarneGram' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 355
+    outputs:
+      cache: ${{ steps.key.outputs.name }}
+    steps:
+      - name: Check release configuration
+        if: inputs.build == 'release'
+        env:
+          APP_ID: ${{ secrets.TDESKTOP_API_ID }}
+          APP_HASH: ${{ secrets.TDESKTOP_API_HASH }}
+        run: |
+          if ($env:APP_ID -notmatch '^[1-9][0-9]{0,9}$' -or $env:APP_HASH -notmatch '^[0-9a-f]{32}$') {
+            throw 'Configure TDESKTOP_API_ID and TDESKTOP_API_HASH as repository secrets before requesting release builds.'
+          }
+
+      - name: Create a short build path on the system disk
+        run: |
+          New-Item -ItemType Directory -Path C:\BG\Libraries\win64, C:\BG\ThirdParty | Out-Null
+          New-Item -ItemType Junction -Path build -Target C:\BG | Out-Null
+          git config --global core.longpaths true
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: build/tdesktop
+          persist-credentials: false
+
+      - name: Check resources and determine dependency cache key
+        id: key
+        run: |
+          python build/tdesktop/Telegram/build/check_barnegram.py -v
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $paths = @('prepare/prepare.py','prepare/msvc.py','prepare/breakpad/CMakeLists.txt','qt_version.py','libraries_prune.sh')
+          $parts = $paths | ForEach-Object { (Get-FileHash "build/tdesktop/Telegram/build/$_").Hash.Substring(0, 20) }
+          "name=bg-win64-14.44-sdk26100-full-1-$($parts -join '-')" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: deps
+        with:
+          key: ${{ steps.key.outputs.name }}
+          path: |
+            build/Libraries/win64
+            build/ThirdParty
+
+      - name: Make room for Qt on the hosted runner
+        if: steps.deps.outputs.cache-hit != 'true' && runner.environment == 'github-hosted'
+        run: |
+          foreach ($sdk in @('C:\Android\android-sdk', 'C:\ghcup', 'C:\vcpkg')) {
+            if ((Get-PSDrive C).Free -ge 55GB) { break }
+            if (Test-Path -LiteralPath $sdk) {
+              Remove-Item -LiteralPath $sdk -Recurse -Force -ErrorAction SilentlyContinue
+            }
+          }
+          Get-PSDrive C
+
+      - name: Build Qt and native dependencies for Debug and Release
+        if: steps.deps.outputs.cache-hit != 'true'
+        shell: cmd
+        run: |
+          call "%VC_INIT%" 10.0.26100.0 -vcvars_ver=14.44 || exit /b 1
+          git config --global user.name "BarneGram build"
+          git config --global user.email "build@localhost"
+          python build\tdesktop\Telegram\build\prepare\prepare.py silent
+
+      - name: Keep the runtime tools and compiled dependencies
+        if: steps.deps.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          bash build/tdesktop/Telegram/build/libraries_prune.sh build/Libraries/win64 tdesktop_rust/out \
+            -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.dll' -o -name '*.h' -o \
+            -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o \
+            -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o \
+            -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/src/wallet_engine/*'
+
+  client:
+    needs: libraries
+    runs-on: windows-2025
+    timeout-minutes: 355
+    steps:
+      - name: Create a clean build directory
+        run: |
+          New-Item -ItemType Directory -Path C:\BG | Out-Null
+          New-Item -ItemType Junction -Path build -Target C:\BG | Out-Null
+          git config --global core.longpaths true
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: build/tdesktop
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ needs.libraries.outputs.cache }}
+          fail-on-cache-miss: true
+          path: |
+            build/Libraries/win64
+            build/ThirdParty
+
+      - name: Install Inno Setup 6
+        run: |
+          $setup = Join-Path $env:RUNNER_TEMP 'inno.exe'
+          Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $setup
+          if ((Get-FileHash $setup).Hash -ne 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c') {
+            throw 'Inno Setup SHA-256 mismatch.'
+          }
+          $p = Start-Process $setup -Wait -PassThru -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR=C:\BG\Inno'
+          if ($p.ExitCode -ne 0) { throw "Inno Setup installation failed with $($p.ExitCode)." }
+
+      - name: Build and package the x64 client
+        shell: cmd
+        env:
+          TDESKTOP_API_ID: ${{ inputs.build == 'release' && secrets.TDESKTOP_API_ID || '' }}
+          TDESKTOP_API_HASH: ${{ inputs.build == 'release' && secrets.TDESKTOP_API_HASH || '' }}
+          BUILD_KIND: ${{ inputs.build }}
+        run: |
+          call "%VC_INIT%" 10.0.26100.0 -vcvars_ver=14.44 || exit /b 1
+          set "API_SWITCH="
+          if "%BUILD_KIND%"=="test" set "API_SWITCH=--test-api"
+          cd /d C:\BG\tdesktop
+          python Telegram\build\build_barnegram.py --installer --iscc C:\BG\Inno\ISCC.exe %API_SWITCH%
+
+      - name: Check install, repeat install and uninstall
+        env:
+          BARNEGRAM_RUNNER: ${{ runner.environment }}
+        run: |
+          $files = @(Get-ChildItem 'C:\BG\tdesktop\out\Release\BarneGram-*-x64-setup.exe')
+          if ($files.Count -ne 1) { throw 'Expected exactly one x64 installer.' }
+          $setup = $files[0]
+          & C:\BG\tdesktop\Telegram\build\test_installer.ps1 -Installer $setup.FullName
+          New-Item -ItemType Directory -Path dist | Out-Null
+          Copy-Item $setup.FullName dist
+          $digest = (Get-FileHash $setup.FullName).Hash.ToLowerInvariant()
+          "$digest  $($setup.Name)" | Set-Content dist/SHA256SUMS -Encoding ascii
+          git -C C:\BG\tdesktop rev-parse HEAD | Set-Content dist/COMMIT -Encoding ascii
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BarneGram-x64-${{ inputs.build }}
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
