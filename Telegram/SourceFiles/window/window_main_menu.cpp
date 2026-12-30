@@ -439,7 +439,7 @@ MainMenu::MainMenu(
 	parentResized();
 
 	_telegram->setMarkedText(tr::link(
-		u"BarneGram Desktop"_q,
+		u"BarneGram"_q,
 		u"https://github.com/Barn4FN/BarneGram"_q));
 	_telegram->setLinksTrusted();
 	// The canary version is too long for the "Version {version}" form.

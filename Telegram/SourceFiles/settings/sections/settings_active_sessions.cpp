@@ -5,7 +5,6 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
-#include "core/version.h"
 #include "settings/sections/settings_active_sessions.h"
 
 #include "api/api_authorizations.h"
@@ -133,7 +132,7 @@ void RenameBox(not_null<Ui::GenericBox*> box) {
 		object_ptr<Ui::InputField>(
 			box,
 			st::settingsDeviceName,
-			rpl::single(QString::fromLatin1(AppDeviceModel)),
+			rpl::single(Platform::DeviceModelPretty()),
 			Core::App().settings().customDeviceModel()),
 		st::boxRowPadding - style::margins(
 			st::settingsDeviceName.textMargins.left(),

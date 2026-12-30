@@ -102,3 +102,26 @@ index a1e77b7..9f816cb 100644
  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>" CACHE STRING "")
 '@ | git -C cmake apply -
 ```
+
+## Package a BarneGram x64 installer
+
+Use a full recursive checkout and build the Debug target first. After checking
+the changes, build the x64 Release target with the same Telegram API settings
+and install Inno Setup 6. Start PowerShell in the repository root with Python
+3.10+ and ISCC.exe on PATH.
+
+~~~powershell
+python Telegram/build/check_barnegram.py -v
+.\Telegram\build\package_barnegram.ps1
+~~~
+
+Pass -Iscc with the full compiler path if necessary. The script checks the
+x64 payload, executable identity and installer metadata, then prints the
+installer SHA-256. It does not publish or install the result.
+
+Before publishing, check a clean Russian Windows profile offline, then
+reconnect and switch to English and back. Check the QR and phone login screens,
+BarneGram settings, active sessions with and without a custom device name,
+and the Windows taskbar and Task Manager with unread messages. Upgrade a
+test install in place and verify that Windows lists one BarneGram entry
+with the new version and the profile is preserved.

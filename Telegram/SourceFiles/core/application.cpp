@@ -121,6 +121,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 // BarneGram includes
 #include "ayu/ayu_infra.h"
+#include "ayu/ayu_lang.h"
 #include "ayu/ayu_settings.h"
 #include "ayu/features/streamer_mode/streamer_mode.h"
 
@@ -326,6 +327,11 @@ Application::~Application() {
 }
 
 void Application::run() {
+	QGuiApplication::setApplicationVersion(
+		QString::fromLatin1(BarneGramVersion));
+	QGuiApplication::setApplicationDisplayName(
+		u"BarneGram v"_q + QGuiApplication::applicationVersion());
+
 	// Depends on OpenSSL on macOS, so on ThirdParty::start().
 	// Depends on notifications settings.
 	_notifications = std::make_unique<Window::Notifications::System>();
@@ -362,6 +368,10 @@ void Application::run() {
 	_translator = std::make_unique<Lang::Translator>();
 	QCoreApplication::instance()->installTranslator(_translator.get());
 
+	if (!Local::oldSettingsVersion()) {
+		_langCloudManager->selectInitialLanguage();
+	}
+	_lifetime.make_state<AyuLanguage>();
 	AyuInfra::init();
 	style::StartManager(cScale());
 	Ui::Accessible::Init();
@@ -2286,7 +2296,7 @@ void Application::RegisterUrlScheme() {
 		.protocolName = u"Telegram Link"_q,
 		.shortAppName = u"BarneGram"_q,
 		.longAppName = QCoreApplication::applicationName(),
-		.displayAppName = AppName.utf16(),
+		.displayAppName = QGuiApplication::applicationDisplayName(),
 		.displayAppDescription = AppName.utf16(),
 	});
 
@@ -2297,7 +2307,7 @@ void Application::RegisterUrlScheme() {
 		.protocolName = u"TonSite Link"_q,
 		.shortAppName = u"tdesktop"_q,
 		.longAppName = QCoreApplication::applicationName(),
-		.displayAppName = AppName.utf16(),
+		.displayAppName = QGuiApplication::applicationDisplayName(),
 		.displayAppDescription = AppName.utf16(),
 	});
 
@@ -2308,7 +2318,7 @@ void Application::RegisterUrlScheme() {
 		.protocolName = u"Ton Link"_q,
 		.shortAppName = u"tdesktop"_q,
 		.longAppName = QCoreApplication::applicationName(),
-		.displayAppName = AppName.utf16(),
+		.displayAppName = QGuiApplication::applicationDisplayName(),
 		.displayAppDescription = AppName.utf16(),
 	});
 }

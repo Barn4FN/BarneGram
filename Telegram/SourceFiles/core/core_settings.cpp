@@ -5,7 +5,6 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
-#include "core/version.h"
 #include "core/core_settings.h"
 
 #include "base/platform/base_platform_info.h"
@@ -1633,7 +1632,7 @@ void Settings::setThirdColumnWidth(int width) {
 
 QString Settings::deviceModel() const {
 	const auto custom = customDeviceModel();
-	return custom.isEmpty() ? QString::fromLatin1(AppDeviceModel) : custom;
+	return custom.isEmpty() ? Platform::DeviceModelPretty() : custom;
 }
 
 rpl::producer<QString> Settings::deviceModelChanges() const {

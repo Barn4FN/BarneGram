@@ -20,7 +20,6 @@
 #include "ayu/ui/settings/settings_other.h"
 #include "ayu/ui/ayu_logo.h"
 #include "ayu/ayu_settings.h"
-#include "core/version.h"
 #include "data/data_chat_participant_status.h"
 #include "settings/sections/settings_main.h"
 #include "settings/settings_builder.h"
@@ -38,6 +37,7 @@
 #include "styles/style_settings.h"
 
 #include <QDesktopServices>
+#include <QtGui/QGuiApplication>
 
 namespace Settings {
 
@@ -76,9 +76,7 @@ void BuildVersionInfo(SectionBuilder &builder) {
 		return {
 			.widget = object_ptr<Ui::FlatLabel>(
 				ctx.container,
-				rpl::single(
-					u"BarneGram Desktop v"_q
-						+ QString::fromLatin1(BarneGramVersion)),
+				rpl::single(QGuiApplication::applicationDisplayName()),
 				st::boxTitle),
 			.align = style::al_top,
 		};
@@ -128,9 +126,7 @@ void BuildUpdates(SectionBuilder &builder) {
 			QString::fromUtf8("Проверить обновления"),
 			u"Check for updates"_q),
 		.icon = { &st::menuIconDownload },
-		.label = rpl::single(
-			u"BarneGram Desktop v"_q
-				+ QString::fromLatin1(BarneGramVersion)),
+		.label = rpl::single(QGuiApplication::applicationDisplayName()),
 		.onClick = [=] {
 			if (controller) {
 				BarneGram::CheckForUpdates(controller, false);
