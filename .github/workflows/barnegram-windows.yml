@@ -24,7 +24,6 @@ defaults:
 
 env:
   CARGO_INCREMENTAL: '0'
-  VC_INIT: C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat
 
 jobs:
   libraries:
@@ -44,8 +43,16 @@ jobs:
             throw 'Configure TDESKTOP_API_ID and TDESKTOP_API_HASH as repository secrets before requesting release builds.'
           }
 
-      - name: Create a short build path on the system disk
+      - &prepare
+        name: Locate the x64 toolchain and set up short build paths
         run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $init = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find 'VC\Auxiliary\Build\vcvars64.bat'
+          if (!$init -or !(Test-Path -LiteralPath $init -PathType Leaf)) {
+            throw 'Cannot locate vcvars64.bat with vswhere.'
+          }
+          Write-Host "Using $init"
+          "VC_INIT=$init" >> $env:GITHUB_ENV
           New-Item -ItemType Directory -Path C:\BG\Libraries\win64, C:\BG\ThirdParty | Out-Null
           New-Item -ItemType Junction -Path build -Target C:\BG | Out-Null
           git config --global core.longpaths true
@@ -58,11 +65,14 @@ jobs:
       - name: Check resources and determine dependency cache key
         id: key
         run: |
+          git -C build/tdesktop submodule update --init cmake
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $angle = Get-FileHash 'build/tdesktop/cmake/external/angle/qt.cmake'
           python build/tdesktop/Telegram/build/check_barnegram.py -v
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $paths = @('prepare/prepare.py','prepare/msvc.py','prepare/breakpad/CMakeLists.txt','qt_version.py','libraries_prune.sh')
           $parts = $paths | ForEach-Object { (Get-FileHash "build/tdesktop/Telegram/build/$_").Hash.Substring(0, 20) }
-          "name=bg-win64-14.44-sdk26100-full-1-$($parts -join '-')" >> $env:GITHUB_OUTPUT
+          "name=bg-win64-14.44-sdk26100-full-2-$($angle.Hash.Substring(0,20))-$($parts -join '-')" >> $env:GITHUB_OUTPUT
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: deps
@@ -72,14 +82,26 @@ jobs:
             build/Libraries/win64
             build/ThirdParty
 
-      - name: Make room for Qt on the hosted runner
-        if: steps.deps.outputs.cache-hit != 'true' && runner.environment == 'github-hosted'
+      - &free_space
+        name: Make room for Qt and the client on the hosted runner
+        if: runner.environment == 'github-hosted'
         run: |
-          foreach ($sdk in @('C:\Android\android-sdk', 'C:\ghcup', 'C:\vcpkg')) {
-            if ((Get-PSDrive C).Free -ge 55GB) { break }
+          $unused = @(
+            'C:\Android\android-sdk', 'C:\ghcup', 'C:\vcpkg', 'C:\Miniconda',
+            'C:\msys64', 'C:\Program Files\PostgreSQL', 'C:\Program Files\MySQL',
+            'C:\Program Files\MongoDB', 'C:\Program Files\R', 'C:\ProgramData\Package Cache',
+            'C:\hostedtoolcache\windows\Go', 'C:\hostedtoolcache\windows\Ruby',
+            'C:\hostedtoolcache\windows\PyPy', 'C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk'
+          )
+          foreach ($sdk in $unused) {
+            if ((Get-PSDrive C).Free -ge 60GB) { break }
             if (Test-Path -LiteralPath $sdk) {
               Remove-Item -LiteralPath $sdk -Recurse -Force -ErrorAction SilentlyContinue
             }
+          }
+          if ((Get-PSDrive C).Free -lt 60GB) {
+            Get-ChildItem 'C:\ProgramData\Microsoft\VisualStudio\Packages' -Exclude _Instances -ErrorAction SilentlyContinue |
+              Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
           }
           Get-PSDrive C
 
@@ -88,9 +110,16 @@ jobs:
         shell: cmd
         run: |
           call "%VC_INIT%" 10.0.26100.0 -vcvars_ver=14.44 || exit /b 1
+          if not "%VCToolsVersion:~0,5%"=="14.44" exit /b 1
+          where cl || exit /b 1
           git config --global user.name "BarneGram build"
           git config --global user.email "build@localhost"
-          python build\tdesktop\Telegram\build\prepare\prepare.py silent
+          python -u build\tdesktop\Telegram\build\prepare\prepare.py silent
+          if errorlevel 1 (
+            echo Retrying the first unfinished dependency using the completed stages.
+            python -u build\tdesktop\Telegram\build\prepare\prepare.py silent
+            if errorlevel 1 exit /b 1
+          )
 
       - name: Keep the runtime tools and compiled dependencies
         if: steps.deps.outputs.cache-hit != 'true'
@@ -107,11 +136,8 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 355
     steps:
-      - name: Create a clean build directory
-        run: |
-          New-Item -ItemType Directory -Path C:\BG | Out-Null
-          New-Item -ItemType Junction -Path build -Target C:\BG | Out-Null
-          git config --global core.longpaths true
+      - *prepare
+      - *free_space
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -145,6 +171,8 @@ jobs:
           BUILD_KIND: ${{ inputs.build }}
         run: |
           call "%VC_INIT%" 10.0.26100.0 -vcvars_ver=14.44 || exit /b 1
+          if not "%VCToolsVersion:~0,5%"=="14.44" exit /b 1
+          where cl || exit /b 1
           set "API_SWITCH="
           if "%BUILD_KIND%"=="test" set "API_SWITCH=--test-api"
           cd /d C:\BG\tdesktop
