@@ -1,4 +1,5 @@
 #include "barnegram/barnegram_notifications.h"
+#include "barnegram_rust.h"
 
 #include "core/application.h"
 #include "core/core_settings.h"
@@ -109,8 +110,7 @@ void ScheduleUnmuteInMs(qint64 delayMs) {
 		});
 		st.unmuteTimer = timer;
 	}
-	const auto clamped = int(std::clamp<qint64>(delayMs, 100, qint64(24 * 3600 * 1000)));
-	st.unmuteTimer->start(clamped);
+	st.unmuteTimer->start(Rust::bg_unmute_delay(delayMs));
 }
 
 }
@@ -163,11 +163,7 @@ void SetHideReplyButtonEnabled(bool enabled) {
 qint64 GlobalMuteRemainingSeconds() {
 	QSettings qs(u"BarneGram"_q, u"BarneGram"_q);
 	const auto until = qs.value(u"globalMuteUntil"_q, 0).toLongLong();
-	if (until <= 0) {
-		return 0;
-	}
-	const auto now = QDateTime::currentSecsSinceEpoch();
-	return (until > now) ? (until - now) : 0;
+	return Rust::bg_mute_remaining(until, QDateTime::currentSecsSinceEpoch());
 }
 
 void MuteAllFor30Minutes() {

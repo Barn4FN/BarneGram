@@ -5,6 +5,7 @@
 //
 // Copyright @Radolyn, 2026
 #include "ayu/ayu_lang.h"
+#include "barnegram_rust.h"
 
 #include "ayu/ayu_settings.h"
 #include "barnegram/barnegram_lang.h"
@@ -31,17 +32,10 @@ constexpr auto kPostfixes = {
 	"other"
 };
 
-// hard-coded languages
 [[nodiscard]] QString MapLangId(const QString &id) {
-	static const auto mapping = std::map<QString, QString>{
-		{ u"pt-br"_q, u"pt"_q },
-		{ u"zh-hans-beta"_q, u"zh-hans"_q },
-		{ u"zh-hant-beta"_q, u"zh-hant"_q },
-		{ u"zh-hans-raw"_q, u"zh-hans"_q },
-		{ u"zh-hant-raw"_q, u"zh-hant"_q },
-	};
-	const auto i = mapping.find(id);
-	return (i != mapping.end()) ? i->second : id;
+	const auto length = BarneGram::Rust::bg_language_prefix(
+		BarneGram::Rust::View(id.toUtf8()));
+	return length ? id.left(qsizetype(length)) : id;
 }
 
 void LoadBundledPack(const QString &path) {
