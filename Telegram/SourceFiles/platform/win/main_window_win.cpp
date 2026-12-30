@@ -645,12 +645,12 @@ void MainWindow::updateTaskbarAndIconCounters() {
 	UpdateTaskbarRelaunchIcon(_hWnd);
 
 	auto iconSmallPixmap16 = Tray::IconWithCounter(
-		Tray::CounterLayerArgs(16, counter, muted),
+		Tray::CounterLayerArgs(16, 0, false),
 		true,
 		false,
 		supportMode);
 	auto iconSmallPixmap32 = Tray::IconWithCounter(
-		Tray::CounterLayerArgs(32, counter, muted),
+		Tray::CounterLayerArgs(32, 0, false),
 		true,
 		false,
 		supportMode);
@@ -659,14 +659,13 @@ void MainWindow::updateTaskbarAndIconCounters() {
 	iconSmall.addPixmap(iconSmallPixmap32);
 	const auto integration = &Platform::WindowsIntegration::Instance();
 	const auto taskbarList = integration->taskbarList();
-	const auto bigCounter = taskbarList ? 0 : counter;
 	iconBig.addPixmap(Tray::IconWithCounter(
-		Tray::CounterLayerArgs(32, bigCounter, muted),
+		Tray::CounterLayerArgs(32, 0, false),
 		false,
 		false,
 		supportMode));
 	iconBig.addPixmap(Tray::IconWithCounter(
-		Tray::CounterLayerArgs(64, bigCounter, muted),
+		Tray::CounterLayerArgs(64, 0, false),
 		false,
 		false,
 		supportMode));

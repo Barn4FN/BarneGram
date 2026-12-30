@@ -28,6 +28,7 @@ public:
 
 	using Languages = std::vector<Language>;
 
+	void selectInitialLanguage();
 	void requestLanguageList();
 	const Languages &languageList() const {
 		return _languages;

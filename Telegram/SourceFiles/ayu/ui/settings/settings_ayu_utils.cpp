@@ -93,7 +93,7 @@ void AddBetaBadge(not_null<Button*> parent) {
 		parent.get(),
 		object_ptr<Ui::FlatLabel>(
 			parent,
-			rpl::single(u"BETA"_q),
+			tr::ayu_BetaBadge(),
 			st::settingsPremiumNewBadge),
 		st::ayuBetaBadgePadding);
 	badge->show();
