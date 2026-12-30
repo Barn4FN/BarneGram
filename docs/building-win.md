@@ -105,19 +105,23 @@ index a1e77b7..9f816cb 100644
 
 ## Package a BarneGram x64 installer
 
-Use a full recursive checkout and build the Debug target first. After checking
-the changes, build the x64 Release target with the same Telegram API settings
-and install Inno Setup 6. Start PowerShell in the repository root with Python
-3.10+ and ISCC.exe on PATH.
+Open an x64 Visual Studio Native Tools prompt in a full Git checkout.
+Install Inno Setup 6 and put its ISCC.exe on PATH. Set TDESKTOP_API_ID
+and TDESKTOP_API_HASH in this shell using your Telegram application's own
+credentials. Do not commit credentials or publish your CMake build directory.
 
-~~~powershell
-python Telegram/build/check_barnegram.py -v
-.\Telegram\build\package_barnegram.ps1
+~~~bat
+python Telegram\build\build_barnegram.py --prepare --installer
 ~~~
 
-Pass -Iscc with the full compiler path if necessary. The script checks the
-x64 payload, executable identity and installer metadata, then prints the
-installer SHA-256. It does not publish or install the result.
+Use --prepare for a fresh checkout. Omit it if the recursive submodules and
+dependencies are already available. Pass --iscc with a full path if needed.
+Without --installer, the script builds Debug only. With --installer, it
+checks the resources, builds Debug followed by Release, and calls
+Telegram/build/package_barnegram.ps1. The packaging step verifies the x64
+payload and Windows version metadata before printing a SHA-256 digest.
+The result is out/Release/BarneGram-1.1.0-x64-setup.exe. Nothing is installed
+or published automatically.
 
 Before publishing, check a clean Russian Windows profile offline, then
 reconnect and switch to English and back. Check the QR and phone login screens,
