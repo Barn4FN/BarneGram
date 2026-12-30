@@ -289,7 +289,7 @@ QString GetAccountName(uint64 userId) {
 			return account->session().user()->name();
 		}
 	}
-	return u"Unknown"_q;
+	return tr::ayu_UnknownAccount(tr::now);
 }
 
 QString PickerLabel(uint64 userId) {

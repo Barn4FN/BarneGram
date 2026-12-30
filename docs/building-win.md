@@ -102,3 +102,58 @@ index a1e77b7..9f816cb 100644
  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>" CACHE STRING "")
 '@ | git -C cmake apply -
 ```
+
+## Package a BarneGram x64 installer
+
+Open an x64 Visual Studio Native Tools prompt in a full Git checkout.
+Install Inno Setup 6 and put its ISCC.exe on PATH. Set TDESKTOP_API_ID
+and TDESKTOP_API_HASH in this shell using your Telegram application's own
+credentials. Do not commit credentials or publish your CMake build directory.
+
+~~~bat
+python Telegram\build\build_barnegram.py --prepare --installer
+~~~
+
+Use --prepare for a fresh checkout. Omit it if the recursive submodules and
+dependencies are already available. Pass --iscc with a full path if needed.
+Without --installer, the script builds Debug only. With --installer, it
+checks the resources, builds Debug followed by Release, and calls
+Telegram/build/package_barnegram.ps1. The packaging step verifies the x64
+payload and Windows version metadata before printing a SHA-256 digest.
+The result is out/Release/BarneGram-1.1.0-x64-setup.exe. Nothing is installed
+or published automatically.
+
+Before publishing, check a clean Russian Windows profile offline, then
+reconnect and switch to English and back. Check the QR and phone login screens,
+BarneGram settings, active sessions with and without a custom device name,
+and the Windows taskbar and Task Manager with unread messages. Upgrade a
+test install in place and verify that Windows lists one BarneGram entry
+with the new version and the profile is preserved.
+
+## Build from Linux using GitHub Actions
+
+After this workflow reaches main, open Actions, select **Build BarneGram
+for Windows** and choose **Run workflow** on main. The job runs on a
+GitHub-hosted Windows machine. No local Windows session is needed.
+
+- **test** uses the built-in test API settings. Keep this installer for
+  testing. The same option is available locally as --test-api.
+- **release** uses the repository Actions secrets TDESKTOP_API_ID and
+  TDESKTOP_API_HASH. Register the application at https://my.telegram.org
+  and store its credentials in GitHub Settings → Secrets and variables →
+  Actions. Do not put keys in a workflow input, commit, or issue.
+
+The workflow caches dependencies, builds Debug and Release, packages the
+installer, and checks installation, a second install and removal on the
+temporary Windows runner. The resulting BarneGram-x64-test or
+BarneGram-x64-release artifact contains the installer, its SHA256SUMS file
+and the exact source COMMIT. Extract the artifact and run the following
+command from the extracted directory on Linux.
+
+~~~sh
+sha256sum --check SHA256SUMS
+~~~
+
+Compare COMMIT to the intended release commit before publishing. The
+workflow has read-only repository permissions and never publishes a test
+build or changes tags. A first build can take several hours.

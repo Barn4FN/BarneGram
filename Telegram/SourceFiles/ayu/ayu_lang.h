@@ -8,26 +8,21 @@
 
 #include "rpl/lifetime.h"
 
+#include <QtCore/QJsonDocument>
+#include <QtNetwork/QNetworkAccessManager>
 #include <QtNetwork/QNetworkReply>
-#include <QtXml/QDomDocument>
 
 class AyuLanguage : public QObject {
 	Q_OBJECT
 	Q_DISABLE_COPY(AyuLanguage)
 
 public:
-	static AyuLanguage *currentInstance();
-	static void init();
-	static AyuLanguage *instance;
-
-	void fetchLanguage(const QString &id, const QString &baseId);
-	void applyLanguageJson(const QJsonDocument &doc);
+	AyuLanguage();
 
 private:
-	AyuLanguage();
-	~AyuLanguage() override = default;
-
 	void reloadLanguage();
+	void fetchLanguage(const QString &id, const QString &baseId);
+	void applyLanguageJson(const QJsonDocument &doc);
 	void fetchFinished(not_null<QNetworkReply*> reply);
 	void loadCachedLanguage();
 	void saveCachedLanguage(const QByteArray &json, const QString &langId);

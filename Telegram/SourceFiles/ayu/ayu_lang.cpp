@@ -7,14 +7,15 @@
 #include "ayu/ayu_lang.h"
 
 #include "ayu/ayu_settings.h"
+#include "barnegram/barnegram_lang.h"
 #include "core/application.h"
 #include "core/core_settings.h"
+#include "lang/lang_file_parser.h"
 #include "lang/lang_instance.h"
 #include "storage/localstorage.h"
 
 #include <QtCore/QDir>
 #include <QtCore/QFile>
-#include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
 
 namespace {
@@ -43,26 +44,29 @@ constexpr auto kPostfixes = {
 	return (i != mapping.end()) ? i->second : id;
 }
 
-} // namespace
+void LoadBundledPack(const QString &path) {
+	const auto data = Lang::FileParser::ReadFile(path, path);
+	const auto parser = Lang::FileParser(data, [](
+			QLatin1String key,
+			const QByteArray &value) {
+		Lang::GetInstance().applyValue(
+			QByteArray(key.data(), key.size()),
+			value);
+	});
+	if (!parser.errors().isEmpty()) {
+		LOG(("BarneGram language error: %1").arg(parser.errors()));
+	}
+}
 
-AyuLanguage *AyuLanguage::instance = nullptr;
+} // namespace
 
 AyuLanguage::AyuLanguage() {
 	Lang::GetInstance().idChanges(
 	) | rpl::on_next([=] {
 		reloadLanguage();
+		Lang::GetInstance().notifyUpdated();
 	}, _lifetime);
-}
-
-void AyuLanguage::init() {
-	if (!instance) {
-		instance = new AyuLanguage;
-	}
-	instance->loadCachedLanguage();
-}
-
-AyuLanguage *AyuLanguage::currentInstance() {
-	return instance;
+	reloadLanguage();
 }
 
 void AyuLanguage::reloadLanguage() {
@@ -70,8 +74,22 @@ void AyuLanguage::reloadLanguage() {
 		reply->abort();
 	}
 	_needFallback = false;
+	const auto &pack = Lang::GetInstance();
+	const auto id = pack.id();
+	if (id.isEmpty() || id == Lang::DefaultLanguageId() || pack.isCustom()) {
+		return;
+	}
+	if (BarneGram::Tr::IsRussian()) {
+		LoadBundledPack(u":/gui/langs/ayu_ru.strings"_q);
+		if (id == u"ru"_q) {
+			if (!pack.version(Lang::Pack::Current)) {
+				LoadBundledPack(u":/gui/langs/intro_ru.strings"_q);
+			}
+			return;
+		}
+	}
 	loadCachedLanguage();
-	fetchLanguage(Lang::GetInstance().id(), Lang::GetInstance().baseId());
+	fetchLanguage(id, pack.baseId());
 }
 
 QString AyuLanguage::getCacheDir() const {

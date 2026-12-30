@@ -4,7 +4,8 @@
 #define MyAppURL "https://github.com/Barn4FN/BarneGram"
 #define MyAppExeName "BarneGram.exe"
 #define MyAppId "C1FF2358-427C-4B5B-80CE-146A7FA298C9"
-#define MyBarneGramVersion "1.0.0"
+#define MyBarneGramVersion "1.1.0"
+#define MyDisplayName MyAppShortName + " v" + MyBarneGramVersion
 #define CurrentYear GetDateTimeString('yyyy','','')
 
 [Setup]
@@ -12,7 +13,8 @@
 ; Do not use the same AppId value in installers for other applications.
 ; (To generate a new GUID, click Tools | Generate GUID inside the IDE.)
 AppId={{{#MyAppId}}
-AppName={#MyAppName}
+AppName={#MyAppShortName}
+AppVerName={#MyDisplayName}
 AppVersion={#MyBarneGramVersion}
 AppCopyright={#MyAppPublisher} 2014-{#CurrentYear}
 AppPublisher={#MyAppPublisher}
@@ -24,13 +26,14 @@ DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 OutputDir={#ReleasePath}
 SetupIconFile={#SourcePath}..\Resources\art\icon256.ico
-UninstallDisplayName={#MyAppName}
+UninstallDisplayName={#MyDisplayName}
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma
 SolidCompression=yes
 DisableStartupPrompt=yes
 PrivilegesRequired=lowest
 VersionInfoVersion={#MyBarneGramVersion}.0
+VersionInfoProductName={#MyDisplayName}
 CloseApplications=force
 DisableDirPage=no
 DisableProgramGroupPage=no
@@ -50,15 +53,12 @@ OutputBaseFilename={#MyOutputBaseFilename}
 #if MyBuildTarget == "winarm"
   ArchitecturesAllowed="arm64"
   #define ArchModulesFolder "arm64"
-  AppVerName={#MyAppName} {#MyBarneGramVersion} arm64
 #elif MyBuildTarget == "win64"
   ArchitecturesAllowed="x64compatible"
   ArchitecturesInstallIn64BitMode="x64compatible"
   #define ArchModulesFolder "x64"
-  AppVerName={#MyAppName} {#MyBarneGramVersion} 64bit
 #else
   #define ArchModulesFolder "x86"
-  AppVerName={#MyAppName} {#MyBarneGramVersion} 32bit
 #endif
 
 #define ModulesFolder "modules\" + ArchModulesFolder

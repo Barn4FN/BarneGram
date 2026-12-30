@@ -1,5 +1,7 @@
 <RCC>
     <qresource prefix="/gui">
+        <file alias="langs/ayu_ru.strings">../../langs/ayu_ru.strings</file>
+        <file alias="langs/intro_ru.strings">../../langs/intro_ru.strings</file>
         <file alias="art/ayu/alt/app.png">../../art/ayu/alt/app.png</file>
         <file alias="art/ayu/alt/app_icon.ico">../../art/ayu/alt/app_icon.ico</file>
         <file alias="art/ayu/default/app.png">../../art/ayu/default/app.png</file>

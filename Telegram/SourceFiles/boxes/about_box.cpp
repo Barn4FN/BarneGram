@@ -47,7 +47,7 @@ rpl::producer<TextWithEntities> Text() {
 		lt_gpl_link,
 		rpl::single(tr::link(
 			"GNU GPL",
-			"https://github.com/Barn4FN/BarneGram/blob/dev/LICENSE")),
+			"https://github.com/Barn4FN/BarneGram/blob/main/LICENSE")),
 		lt_github_link,
 		rpl::single(tr::link(
 			"GitHub",
@@ -60,7 +60,7 @@ rpl::producer<TextWithEntities> Text() {
 void AboutBox(
 		not_null<Ui::GenericBox*> box,
 		Window::SessionController *controller) {
-	box->setTitle(rpl::single(u"BarneGram Desktop"_q));
+	box->setTitle(rpl::single(u"BarneGram"_q));
 
 	auto layout = box->verticalLayout();
 
@@ -126,7 +126,7 @@ namespace {
 [[nodiscard]] QString CurrentVersionText(
 		bool withCommit,
 		bool withArchitecture) {
-	auto result = QString::fromLatin1(AppVersionStr);
+	auto result = QString::fromLatin1(BarneGramVersion);
 	if (Core::BuildIsCanary) {
 		result += Core::CanaryVersionSuffix();
 	} else if (cAlphaVersion()) {

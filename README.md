@@ -50,7 +50,7 @@ Everything is grouped into three dedicated BarneGram settings tabs: **Media & Ch
 
 ## Installation
 
-1. Download the latest installer from the [Releases](https://github.com/Barn4FN/BarneGram/releases) page — the current build is `BarneGram-1.0.0-x64-setup.exe`.
+1. Download the latest installer from the [Releases](https://github.com/Barn4FN/BarneGram/releases) page — look for `BarneGram-<version>-x64-setup.exe`.
 2. Run the installer. It installs per-user, requires no administrator rights, supports clean installs and upgrades, and offers a desktop shortcut.
 3. Launch **BarneGram** from the Start menu or the desktop shortcut.
 
