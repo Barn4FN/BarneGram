@@ -37,7 +37,8 @@ def build(args):
         raise ValueError("Run from an x64 Visual Studio Native Tools prompt on Windows.")
     if (HERE / "target").exists():
         raise ValueError("Use a public checkout without the private Telegram/build/target file.")
-    api = credentials(os.environ)
+    api = (["-DTDESKTOP_API_TEST=ON"] if args.test_api else
+           ["-DTDESKTOP_API_TEST=OFF", *credentials(os.environ)])
     compiler = shutil.which(args.iscc) if args.installer else None
     if args.installer and not compiler:
         raise ValueError("Install Inno Setup 6 and pass --iscc with the path to ISCC.exe.")
@@ -64,6 +65,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prepare", action="store_true", help="initialize submodules and build dependencies")
     parser.add_argument("--installer", action="store_true", help="also build Release and package the x64 installer")
+    parser.add_argument("--test-api", action="store_true", help="use built-in test API settings for local testing only")
     parser.add_argument("--iscc", default="ISCC.exe", help="path to the Inno Setup compiler")
     args = parser.parse_args()
     try:

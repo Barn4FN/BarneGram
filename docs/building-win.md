@@ -129,3 +129,31 @@ BarneGram settings, active sessions with and without a custom device name,
 and the Windows taskbar and Task Manager with unread messages. Upgrade a
 test install in place and verify that Windows lists one BarneGram entry
 with the new version and the profile is preserved.
+
+## Build from Linux using GitHub Actions
+
+After this workflow reaches main, open Actions, select **Build BarneGram
+for Windows** and choose **Run workflow** on main. The job runs on a
+GitHub-hosted Windows machine. No local Windows session is needed.
+
+- **test** uses the built-in test API settings. Keep this installer for
+  testing. The same option is available locally as --test-api.
+- **release** uses the repository Actions secrets TDESKTOP_API_ID and
+  TDESKTOP_API_HASH. Register the application at https://my.telegram.org
+  and store its credentials in GitHub Settings → Secrets and variables →
+  Actions. Do not put keys in a workflow input, commit, or issue.
+
+The workflow caches dependencies, builds Debug and Release, packages the
+installer, and checks installation, a second install and removal on the
+temporary Windows runner. The resulting BarneGram-x64-test or
+BarneGram-x64-release artifact contains the installer, its SHA256SUMS file
+and the exact source COMMIT. Extract the artifact and run the following
+command from the extracted directory on Linux.
+
+~~~sh
+sha256sum --check SHA256SUMS
+~~~
+
+Compare COMMIT to the intended release commit before publishing. The
+workflow has read-only repository permissions and never publishes a test
+build or changes tags. A first build can take several hours.
