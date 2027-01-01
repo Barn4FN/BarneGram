@@ -6,6 +6,7 @@ a custom Telegram Desktop client fork.
 #include "barnegram_rust.h"
 
 #include "barnegram/barnegram_lang.h"
+#include "barnegram/barnegram_settings.h"
 #include "core/application.h"
 #include "core/click_handler_types.h"
 #include "core/version.h"
@@ -33,6 +34,8 @@ a custom Telegram Desktop client fork.
 #include <QtNetwork/QNetworkReply>
 #include <QtNetwork/QNetworkRequest>
 #include <memory>
+#include <optional>
+#include <rpl/event_stream.h>
 
 namespace BarneGram {
 
@@ -72,7 +75,13 @@ struct ReleaseInfo {
 	QString body;
 	QString htmlUrl;
 	ReleaseAsset asset;
+	bool prerelease = false;
 };
+
+rpl::event_stream<> &UpdateStateChanges() {
+	static auto result = rpl::event_stream<>();
+	return result;
+}
 
 [[nodiscard]] ReleaseAsset ParseAsset(const QJsonObject &object) {
 	return {
@@ -211,7 +220,7 @@ public:
 			_network = std::make_unique<QNetworkAccessManager>(this);
 		}
 
-		const auto url = QUrl(u"https://api.github.com/repos/%1/releases/latest"_q
+		const auto url = QUrl(u"https://api.github.com/repos/%1/releases?per_page=30"_q
 			.arg(QString::fromLatin1(kGitHubRepo)));
 		auto request = QNetworkRequest(url);
 		request.setAttribute(
@@ -219,7 +228,7 @@ public:
 			QNetworkRequest::NoLessSafeRedirectPolicy);
 		request.setRawHeader(
 			"User-Agent",
-			QByteArray("BarneGram-") + BarneGramVersion);
+			QByteArray("BarneGram-") + BarneGramFullVersion);
 		request.setRawHeader("Accept", "application/vnd.github+json");
 		request.setTransferTimeout(15000);
 
@@ -231,15 +240,9 @@ public:
 			const auto controller = weakController.get();
 			if (reply->error() != QNetworkReply::NoError) {
 				if (!silent && controller) {
-					const auto status = reply->attribute(
-						QNetworkRequest::HttpStatusCodeAttribute).toInt();
-					controller->showToast(status == 404
-						? Tr::Get(
-							Ru("На GitHub пока нет опубликованных релизов BarneGram."),
-							u"No BarneGram releases published on GitHub yet."_q)
-						: Tr::Get(
-							Ru("Не удалось проверить обновления. Проверьте соединение с интернетом."),
-							u"Failed to check for updates. Check your internet connection."_q));
+					controller->showToast(Tr::Get(
+						Ru("Не удалось проверить обновления. Проверьте соединение с интернетом."),
+						u"Failed to check for updates. Check your internet connection."_q));
 				}
 				return;
 			}
@@ -249,7 +252,7 @@ public:
 				reply->readAll(),
 				&parseError);
 			if (parseError.error != QJsonParseError::NoError
-				|| !document.isObject()) {
+				|| !document.isArray()) {
 				if (!silent && controller) {
 					controller->showToast(Tr::Get(
 						Ru("Ошибка обработки ответа от GitHub."),
@@ -258,31 +261,99 @@ public:
 				return;
 			}
 
-			const auto object = document.object();
-			auto info = ReleaseInfo();
-			info.tag = object.value(u"tag_name"_q).toString();
-			info.name = object.value(u"name"_q).toString();
-			info.htmlUrl = object.value(u"html_url"_q).toString();
-			info.body = object.value(u"body"_q).toString();
-			info.asset = SelectAsset(object.value(u"assets"_q).toArray());
-
-			if (Rust::bg_update_available(
-					Rust::View(VersionBytes(info.tag)),
-					Rust::View(QByteArray(BarneGramVersion)))) {
-				if (controller) {
-					showUpdateBox(controller, info);
+			const auto allowBeta = Settings::instance().betaUpdates();
+			auto best = std::optional<ReleaseInfo>();
+			for (const auto &value : document.array()) {
+				const auto object = value.toObject();
+				if (object.value(u"draft"_q).toBool()) {
+					continue;
 				}
-			} else if (!silent && controller) {
-				controller->showToast(Tr::Get(
-					Ru("У вас установлена последняя версия BarneGram (v%1).")
-						.arg(QString::fromLatin1(BarneGramVersion)),
-					u"You have the latest BarneGram version (v%1)."_q
-						.arg(QString::fromLatin1(BarneGramVersion))));
+				const auto tag = object.value(u"tag_name"_q).toString();
+				if (tag.isEmpty()) {
+					continue;
+				}
+				const auto prerelease = object.value(u"prerelease"_q).toBool();
+				if (!Rust::bg_release_allowed(
+						Rust::View(VersionBytes(tag)),
+						prerelease,
+						allowBeta)) {
+					continue;
+				}
+				if (best && !Rust::bg_update_available(
+						Rust::View(VersionBytes(tag)),
+						Rust::View(VersionBytes(best->tag)))) {
+					continue;
+				}
+				auto info = ReleaseInfo();
+				info.tag = tag;
+				info.name = object.value(u"name"_q).toString();
+				info.htmlUrl = object.value(u"html_url"_q).toString();
+				info.body = object.value(u"body"_q).toString();
+				info.asset = SelectAsset(object.value(u"assets"_q).toArray());
+				info.prerelease = prerelease || tag.contains(u'-');
+				best = std::move(info);
+			}
+
+			if (best && Rust::bg_update_available(
+					Rust::View(VersionBytes(best->tag)),
+					Rust::View(QByteArray(BarneGramFullVersion)))) {
+				const auto release = *best;
+				setAvailable(release);
+				if (!silent && controller) {
+					showUpdateBox(controller, release);
+				}
+			} else {
+				const auto empty = !best.has_value();
+				setAvailable(std::nullopt);
+				if (!silent && controller) {
+					controller->showToast(empty
+						? Tr::Get(
+							Ru("На GitHub пока нет опубликованных релизов BarneGram."),
+							u"No BarneGram releases published on GitHub yet."_q)
+						: Tr::Get(
+							Ru("У вас установлена последняя версия BarneGram (v%1).")
+								.arg(QString::fromLatin1(BarneGramFullVersion)),
+							u"You have the latest BarneGram version (v%1)."_q
+								.arg(QString::fromLatin1(BarneGramFullVersion))));
+				}
 			}
 		});
 	}
 
+	void openAvailable(base::weak_ptr<Window::SessionController> weakController) {
+		if (const auto controller = weakController.get()) {
+			if (_hasAvailable) {
+				showUpdateBox(controller, _available);
+			} else {
+				check(weakController, false);
+			}
+		}
+	}
+
+	[[nodiscard]] bool hasAvailable() const {
+		return _hasAvailable;
+	}
+
+	[[nodiscard]] QString availableTag() const {
+		return _hasAvailable ? _available.tag : QString();
+	}
+
 private:
+	void setAvailable(std::optional<ReleaseInfo> release) {
+		const auto changed = _hasAvailable != release.has_value()
+			|| (release && _available.tag != release->tag);
+		if (release) {
+			_available = std::move(*release);
+			_hasAvailable = true;
+		} else {
+			_available = ReleaseInfo();
+			_hasAvailable = false;
+		}
+		if (changed) {
+			UpdateStateChanges().fire({});
+		}
+	}
+
 	void showUpdateBox(
 			not_null<Window::SessionController*> controller,
 			const ReleaseInfo &release) {
@@ -301,7 +372,7 @@ private:
 				Ru("Найдена новая версия: %1 (текущая: v%2)"),
 				u"New version available: %1 (current: v%2)"_q)
 				.arg(tagText)
-				.arg(QString::fromLatin1(BarneGramVersion));
+				.arg(QString::fromLatin1(BarneGramFullVersion));
 			if (!release.name.isEmpty() && release.name != release.tag) {
 				versionInfo += u"\n"_q + release.name;
 			}
@@ -424,7 +495,7 @@ private:
 						QNetworkRequest::NoLessSafeRedirectPolicy);
 					request.setRawHeader(
 						"User-Agent",
-						QByteArray("BarneGram-") + BarneGramVersion);
+						QByteArray("BarneGram-") + BarneGramFullVersion);
 
 					const auto reply = _network->get(request);
 					session->reply = reply;
@@ -563,6 +634,8 @@ private:
 
 	std::unique_ptr<QNetworkAccessManager> _network;
 	bool _inProgress = false;
+	bool _hasAvailable = false;
+	ReleaseInfo _available;
 };
 
 } // namespace
@@ -572,6 +645,25 @@ void CheckForUpdates(Window::SessionController *controller, bool silent) {
 		return;
 	}
 	UpdateManager::instance().check(base::make_weak(controller), silent);
+}
+
+void OpenAvailableUpdate(Window::SessionController *controller) {
+	if (!controller) {
+		return;
+	}
+	UpdateManager::instance().openAvailable(base::make_weak(controller));
+}
+
+bool HasAvailableUpdate() {
+	return UpdateManager::instance().hasAvailable();
+}
+
+QString AvailableUpdateTag() {
+	return UpdateManager::instance().availableTag();
+}
+
+rpl::producer<> AvailableUpdateChanges() {
+	return UpdateStateChanges().events();
 }
 
 } // namespace BarneGram

@@ -10,6 +10,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "barnegram/barnegram_settings.h"
 #include "barnegram/barnegram_secret_folders.h"
 #include "barnegram/barnegram_lang.h"
+#include "barnegram/barnegram_updater.h"
+#include "core/version.h"
 
 #include "api/api_authorizations.h"
 #include "api/api_chat_filters.h"
@@ -914,6 +916,53 @@ Widget::Widget(
 #ifdef _DEBUG
 	setupTopBarSuggestionTestHotkeys();
 #endif // _DEBUG
+	if (_layout != Layout::Child) {
+		BarneGram::AvailableUpdateChanges(
+		) | rpl::on_next([=] {
+			updateUpdatePill();
+		}, lifetime());
+		updateUpdatePill();
+	}
+}
+
+void Widget::updateUpdatePill() {
+	if (_layout == Layout::Child) {
+		return;
+	}
+	const auto hasUpdate = BarneGram::HasAvailableUpdate();
+	_updatePill.destroy();
+	if (hasUpdate) {
+		auto tag = BarneGram::AvailableUpdateTag().trimmed();
+		if (tag.startsWith(u'v', Qt::CaseInsensitive)) {
+			tag = tag.mid(1);
+		}
+		if (tag.isEmpty()) {
+			tag = QString::fromLatin1(BarneGramFullVersion);
+		}
+		const auto text = BarneGram::Tr::Get(
+			QString::fromUtf8("Установить %1").arg(tag),
+			u"Install %1"_q.arg(tag));
+		_updatePill.create(
+			this,
+			rpl::single(text),
+			st::dialogsUpdatePill);
+		_updatePill->setClickedCallback([=] {
+			BarneGram::OpenAvailableUpdate(controller());
+		});
+		_updatePill->setAccessibleName(text);
+	} else {
+		const auto text = u"v"_q + QString::fromLatin1(BarneGramFullVersion);
+		_updatePill.create(
+			this,
+			rpl::single(text),
+			st::dialogsUpdateBadge);
+		_updatePill->setClickedCallback([=] {
+			BarneGram::CheckForUpdates(controller(), false);
+		});
+		_updatePill->setAccessibleName(text);
+	}
+	_updatePill->show();
+	updateControlsGeometry();
 }
 
 void Widget::setupSwipeBack() {
@@ -5342,6 +5391,21 @@ void Widget::updateControlsGeometry() {
 	}
 
 	updateTopBarActionsPosition();
+
+	if (_updatePill) {
+		const auto pillVisible = (_layout == Layout::Main)
+			&& !usesSubsectionTopBar()
+			&& (_childListShown.current() < 1.)
+			&& (ratiow >= _updatePill->width() + 2 * st::dialogsFilterPadding.x());
+		_updatePill->setVisible(pillVisible);
+		if (pillVisible) {
+			const auto pillX = (ratiow - _updatePill->width()) / 2;
+			_updatePill->moveToLeft(
+				std::max(st::dialogsFilterPadding.x(), pillX),
+				filterAreaHeight + st::dialogsUpdatePillTop);
+			_updatePill->raise();
+		}
+	}
 
 	auto bottomSkip = 0;
 	const auto putBottomButton = [&](auto &button) {

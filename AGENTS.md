@@ -1,5 +1,10 @@
 # Agent Guide for Telegram Desktop
 
+# Правила общения
+- Всегда отвечай пользователю строго на русском языке.
+- Пиши комментарии в коде и объяснения только на русском.
+
+
 Repository-wide instructions for coding agents. Codex reads only the first
 32 KiB of this file, so keep it under 30 KiB: state each rule once, and put a
 situational procedure in `.agents/shared/` behind a pointer that names its

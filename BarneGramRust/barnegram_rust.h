@@ -61,6 +61,7 @@ std::int64_t bg_recent_post_time(std::int64_t millis, std::int64_t seconds) noex
 int bg_info_width(int total, int saved, int low, int high, int remaining) noexcept;
 
 bool bg_update_available(Bytes latest, Bytes current) noexcept;
+bool bg_release_allowed(Bytes tag, bool prerelease, bool allow_beta) noexcept;
 std::uint8_t bg_setup_rank(Bytes name) noexcept;
 
 } // extern "C"

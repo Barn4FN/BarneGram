@@ -4,7 +4,8 @@
 #define MyAppURL "https://github.com/Barn4FN/BarneGram"
 #define MyAppExeName "BarneGram.exe"
 #define MyAppId "C1FF2358-427C-4B5B-80CE-146A7FA298C9"
-#define MyBarneGramVersion "1.1.0"
+#define MyBarneGramVersion "1.1.0-b2"
+#define MyBarneGramNumericVersion "1.1.0"
 #define MyDisplayName MyAppShortName + " v" + MyBarneGramVersion
 #define CurrentYear GetDateTimeString('yyyy','','')
 
@@ -32,7 +33,7 @@ Compression=lzma
 SolidCompression=yes
 DisableStartupPrompt=yes
 PrivilegesRequired=lowest
-VersionInfoVersion={#MyBarneGramVersion}.0
+VersionInfoVersion={#MyBarneGramNumericVersion}.0
 VersionInfoProductName={#MyDisplayName}
 CloseApplications=force
 DisableDirPage=no

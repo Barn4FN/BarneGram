@@ -61,7 +61,7 @@ Everything is grouped into three dedicated BarneGram settings tabs: **Media & Ch
 
 ## Automatic updates
 
-BarneGram keeps itself up to date through GitHub Releases. It silently checks the latest release a few seconds after launch (this can be turned off in BarneGram settings), and you can check manually with **Check for updates**. When a newer version is published with a `*-x64-setup.exe` asset, BarneGram downloads it, verifies its size and SHA-256 digest, runs the installer and restarts automatically.
+BarneGram keeps itself up to date through GitHub Releases. It silently checks the latest release a few seconds after launch (this can be turned off in BarneGram settings) and shows an **Install** pill at the top of the chat list when a newer version is available. You can also switch on **Update Telegram to beta versions** or press **Update Telegram to beta version** in BarneGram settings to receive prereleases. When a newer version is published with a `*-x64-setup.exe` asset, BarneGram downloads it, verifies its size and SHA-256 digest, runs the installer and restarts automatically.
 
 ## Building from source
 

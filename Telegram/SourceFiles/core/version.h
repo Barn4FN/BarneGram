@@ -25,5 +25,6 @@ constexpr auto AppFile = "BarneGram"_cs;
 constexpr auto AppVersion = 7005004;
 constexpr auto AppVersionStr = "7.5.4";
 constexpr auto BarneGramVersion = "1.1.0";
+constexpr auto BarneGramFullVersion = "1.1.0-b2";
 constexpr auto AppBetaVersion = false;
 constexpr auto AppAlphaVersion = TDESKTOP_ALPHA_VERSION;

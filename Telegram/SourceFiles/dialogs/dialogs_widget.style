@@ -91,3 +91,23 @@ dialogsCommunityRequestsBubbleIconMargin: 9px;
 dialogsCommunityRequestsBubbleTextSkip: 48px;
 dialogsCommunityRequestsBubbleRightInset: 9px;
 dialogsCommunityRequestsBubbleRadius: 11px;
+dialogsUpdatePill: RoundButton(defaultActiveButton) {
+	fullRadius: true;
+	height: 30px;
+	width: -34px;
+	padding: margins(0px, 0px, 0px, 0px);
+	textTop: 6px;
+	icon: icon {{ "install_update", activeButtonFg }};
+	iconOver: icon {{ "install_update", activeButtonFgOver }};
+	iconPosition: point(-6px, 0px);
+}
+dialogsUpdateBadge: RoundButton(dialogsUpdatePill) {
+	textFg: windowSubTextFg;
+	textFgOver: windowSubTextFg;
+	textBg: windowBgOver;
+	textBgOver: windowBgOver;
+	icon: icon {};
+	iconOver: icon {};
+	ripple: emptyRippleAnimation;
+}
+dialogsUpdatePillTop: 6px;

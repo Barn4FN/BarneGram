@@ -61,10 +61,10 @@ BEGIN
         BLOCK "040904b0"
         BEGIN
             VALUE "CompanyName", "BarneGram"
-            VALUE "FileDescription", "BarneGram v1.1.0"
+            VALUE "FileDescription", "BarneGram v1.1.0-b2"
             VALUE "FileVersion", "1.1.0.0"
             VALUE "LegalCopyright", "Copyright (C) 2014-2026"
-            VALUE "ProductName", "BarneGram v1.1.0"
+            VALUE "ProductName", "BarneGram v1.1.0-b2"
             VALUE "ProductVersion", "1.1.0.0"
         END
     END

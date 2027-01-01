@@ -217,6 +217,10 @@ public:
 	[[nodiscard]] bool autoCheckUpdates() const;
 	void setAutoCheckUpdates(bool enabled);
 	[[nodiscard]] rpl::producer<bool> autoCheckUpdatesChanges() const;
+
+	[[nodiscard]] bool betaUpdates() const;
+	void setBetaUpdates(bool enabled);
+	[[nodiscard]] rpl::producer<bool> betaUpdatesChanges() const;
 	void recordActiveAccount(uint64 userId);
 	bool switchToPreviousAccount();
 
@@ -481,6 +485,7 @@ private:
 	bool _showProxyInMenu = false;
 	bool _quickAccountSwitch = true;
 	bool _autoCheckUpdates = true;
+	bool _betaUpdates = false;
 	bool _showAdminLogButtonInTopBar = true;
 	uint64 _activeAccountId = 0;
 	uint64 _previousAccountId = 0;
@@ -559,6 +564,7 @@ private:
 	rpl::event_stream<bool> _showProxyInMenuChanges;
 	rpl::event_stream<bool> _quickAccountSwitchChanges;
 	rpl::event_stream<bool> _autoCheckUpdatesChanges;
+	rpl::event_stream<bool> _betaUpdatesChanges;
 	rpl::event_stream<bool> _showAdminLogButtonInTopBarChanges;
 	rpl::event_stream<bool> _showBarneGramInMenuChanges;
 	rpl::event_stream<bool> _showFavoriteChannelsInMenuChanges;

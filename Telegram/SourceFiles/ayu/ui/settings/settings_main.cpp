@@ -105,6 +105,7 @@ void BuildUpdates(SectionBuilder &builder) {
 		u"Updates"_q));
 
 	auto ayu = AyuBuilder::AyuSectionBuilder(builder);
+	const auto controller = builder.controller();
 	ayu.addToggle({
 		.id = u"barnegram/autoCheckUpdates"_q,
 		.title = BarneGram::Tr::Value(
@@ -118,8 +119,23 @@ void BuildUpdates(SectionBuilder &builder) {
 		},
 		.icon = { &st::menuIconDownload },
 	});
+	ayu.addToggle({
+		.id = u"barnegram/betaUpdates"_q,
+		.title = BarneGram::Tr::Value(
+			QString::fromUtf8("Обновлять Telegram до бета-версии"),
+			u"Update Telegram to beta versions"_q),
+		.getter = [] {
+			return BarneGram::Settings::instance().betaUpdates();
+		},
+		.setter = [=](bool value) {
+			BarneGram::Settings::instance().setBetaUpdates(value);
+			if (value && controller) {
+				BarneGram::CheckForUpdates(controller, false);
+			}
+		},
+		.icon = { &st::menuIconDownload },
+	});
 
-	const auto controller = builder.controller();
 	builder.addButton({
 		.id = u"barnegram/checkUpdates"_q,
 		.title = BarneGram::Tr::Value(
@@ -128,6 +144,22 @@ void BuildUpdates(SectionBuilder &builder) {
 		.icon = { &st::menuIconDownload },
 		.label = rpl::single(QGuiApplication::applicationDisplayName()),
 		.onClick = [=] {
+			if (controller) {
+				BarneGram::CheckForUpdates(controller, false);
+			}
+		},
+	});
+	builder.addButton({
+		.id = u"barnegram/updateToBeta"_q,
+		.title = BarneGram::Tr::Value(
+			QString::fromUtf8("Обновить Telegram до бета-версии"),
+			u"Update Telegram to beta version"_q),
+		.icon = { &st::menuIconDownload },
+		.label = BarneGram::Tr::Value(
+			QString::fromUtf8("Бета-канал"),
+			u"Beta channel"_q),
+		.onClick = [=] {
+			BarneGram::Settings::instance().setBetaUpdates(true);
 			if (controller) {
 				BarneGram::CheckForUpdates(controller, false);
 			}

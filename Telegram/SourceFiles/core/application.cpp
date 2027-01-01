@@ -328,7 +328,7 @@ Application::~Application() {
 
 void Application::run() {
 	QGuiApplication::setApplicationVersion(
-		QString::fromLatin1(BarneGramVersion));
+		QString::fromLatin1(BarneGramFullVersion));
 	QGuiApplication::setApplicationDisplayName(
 		u"BarneGram v"_q + QGuiApplication::applicationVersion());
 

@@ -45,6 +45,7 @@ class GridWidget;
 
 namespace Ui {
 class AbstractButton;
+class RoundButton;
 class IconButton;
 class PopupMenu;
 class DropdownMenu;
@@ -322,6 +323,7 @@ private:
 	void startScrollUpButtonAnimation(bool shown);
 	void updateScrollUpPosition();
 	void updateTopBarActionsPosition();
+	void updateUpdatePill();
 	[[nodiscard]] bool usesTopBarArchiveButton() const;
 	[[nodiscard]] bool usesSubsectionTopBar() const;
 	void updateArchiveToggleState();
@@ -405,6 +407,7 @@ private:
 	std::unique_ptr<Suggestions> _suggestions;
 	std::vector<std::unique_ptr<Suggestions>> _hidingSuggestions;
 	object_ptr<BottomButton> _updateTelegram = { nullptr };
+	object_ptr<Ui::RoundButton> _updatePill = { nullptr };
 	object_ptr<BottomButton> _loadMoreChats = { nullptr };
 	std::unique_ptr<Ui::DownloadBar> _downloadBar;
 	std::unique_ptr<Window::ConnectionState> _connecting;

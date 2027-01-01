@@ -86,12 +86,17 @@ class BarneGramResources(unittest.TestCase):
     def test_windows_version(self):
         header = read(SRC / "core/version.h")
         version = re.search(r'BarneGramVersion = "(\d+\.\d+\.\d+)"', header)[1]
+        full = re.search(r'BarneGramFullVersion = "([^"]+)"', header)[1]
+        self.assertRegex(full, r"^\d+\.\d+\.\d+(?:-b\d+)?$")
+        self.assertEqual(full.split("-", 1)[0], version)
         setup = read(TELEGRAM / "build/setup.iss")
-        self.assertIn(f'#define MyBarneGramVersion "{version}"', setup)
+        self.assertIn(f'#define MyBarneGramVersion "{full}"', setup)
+        self.assertIn(f'#define MyBarneGramNumericVersion "{version}"', setup)
         self.assertIn('MyDisplayName MyAppShortName + " v" + MyBarneGramVersion', setup)
         for field in ("AppVerName", "UninstallDisplayName", "VersionInfoProductName"):
             self.assertIn(field + "={#MyDisplayName}", setup)
         self.assertIn("AppVersion={#MyBarneGramVersion}", setup)
+        self.assertIn("VersionInfoVersion={#MyBarneGramNumericVersion}.0", setup)
         app_id = re.search(r'AppId = "\{([^}]+)\}"', header)[1]
         self.assertIn(f'#define MyAppId "{app_id}"', setup)
         self.assertIn('DefaultDirName={userappdata}\\{#MyAppName}', setup)
@@ -102,7 +107,7 @@ class BarneGramResources(unittest.TestCase):
                 self.assertIn(f"{prop} {version.replace('.', ',')},0", resource)
             for prop in ("FileVersion", "ProductVersion"):
                 self.assertIn(f'VALUE "{prop}", "{version}.0"', resource)
-            product = "BarneGram v" + version
+            product = "BarneGram v" + full
             self.assertIn(f'VALUE "ProductName", "{product}"', resource)
             label = product if name == "Telegram" else product + " Updater"
             self.assertIn(f'VALUE "FileDescription", "{label}"', resource)

@@ -137,6 +137,14 @@ int main() {
 	assert(bg_recent_post_time(40033, 40) == 40033);
 	assert(bg_update_available(View("v1.1.0"sv), View("1.0.0"sv)));
 	assert(!bg_update_available(View("v1.1.0v"sv), View("1.1.0"sv)));
+	assert(bg_update_available(View("v1.1.0-b2"sv), View("1.1.0-b1"sv)));
+	assert(!bg_update_available(View("v1.1.0-b1"sv), View("1.1.0-b2"sv)));
+	assert(bg_update_available(View("v1.1.0"sv), View("1.1.0-b2"sv)));
+	assert(!bg_update_available(View("v1.1.0-b2"sv), View("1.1.0"sv)));
+	assert(bg_release_allowed(View("v1.1.0-b2"sv), true, true));
+	assert(!bg_release_allowed(View("v1.1.0-b2"sv), true, false));
+	assert(bg_release_allowed(View("v1.0.0"sv), false, false));
+	assert(!bg_release_allowed(View("v1.1.0-b2"sv), false, false));
 	assert(bg_setup_rank(View("barnegram-1.1.0-x64-setup.exe"sv)) == 2);
 	assert(bg_setup_rank(View("barnegram-1.1.0-arm64-setup.exe"sv)) == 0);
 	std::cout << "Desktop C++ and Rust parity tests passed.\n";

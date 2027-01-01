@@ -308,6 +308,7 @@ Settings::Settings() {
 	_showProxyInMenu = s.value("showProxyInMenu", false).toBool();
 	_quickAccountSwitch = s.value("quickAccountSwitch", true).toBool();
 	_autoCheckUpdates = s.value("autoCheckUpdates", true).toBool();
+	_betaUpdates = s.value("betaUpdates", false).toBool();
 	_showAdminLogButtonInTopBar = s.value("showAdminLogButtonInTopBar", true).toBool();
 	_previousAccountId = uint64(s.value("quickSwitchPrevAccountId", 0).toULongLong());
 	_showBarneGramInMenu = s.value("showBarneGramInMenu", true).toBool();
@@ -1205,6 +1206,23 @@ void Settings::setAutoCheckUpdates(bool enabled) {
 
 rpl::producer<bool> Settings::autoCheckUpdatesChanges() const {
 	return _autoCheckUpdatesChanges.events();
+}
+
+bool Settings::betaUpdates() const {
+	return _betaUpdates;
+}
+
+void Settings::setBetaUpdates(bool enabled) {
+	if (_betaUpdates != enabled) {
+		_betaUpdates = enabled;
+		QSettings s("BarneGram", "BarneGram");
+		s.setValue("betaUpdates", enabled);
+		_betaUpdatesChanges.fire_copy(enabled);
+	}
+}
+
+rpl::producer<bool> Settings::betaUpdatesChanges() const {
+	return _betaUpdatesChanges.events();
 }
 
 void Settings::recordActiveAccount(uint64 userId) {
